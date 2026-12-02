@@ -22,9 +22,10 @@
  *   10. Manual mode, cold, heating hard                     (4 s)
  *   11. Manual mode, no face (BABY_NONE), APGAR clock paused (4 s)
  *
- * Setpoint (landscape panel): 36.5 C in auto mode, none ("--.-") in
- * manual mode. The panel's heater bargraph follows heater_percent;
- * step 8 shows "--%" and an empty bar.
+ * Setpoint (landscape panel): 36.5 C in the auto-mode steps; in manual
+ * mode (9-11) the SET row shows the heater power instead, so the
+ * setpoint (0 there) isn't shown. The panel's heater bargraph follows
+ * heater_percent; step 8 shows "--%" and an empty bar.
  *
  * Then loops back. The demo also shows that the main loop runs
  * at >1 kHz - the print "tick" is just a counter to prove it.

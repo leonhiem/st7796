@@ -27,8 +27,10 @@
  *     APGAR timer (MM:SS)   (centered, between the face and the bottom edge)
  *   grey vertical divider   (x = 256)
  *   x 257..479, the panel (panel.h):
- *     setpoint              (SET  36.5 °C, blinks while being adjusted)
- *     heater power          (HEATER  70%, and a 10-segment bargraph)
+ *     heater power          (a 10-segment bargraph, then HEATER  70%)
+ *     SET                   (auto: the setpoint, 36.5 °C; manual: the
+ *                            heater power, big, 70%, and no small 70%
+ *                            above; blinks while being adjusted)
  *
  * Changes to this struct have been additive so far; the one exception
  * is `apgar_start`, replaced by `apgar_press` + `apgar_reset` (start /
@@ -105,9 +107,13 @@ typedef struct {
      * above, and 0 means "none" ("--.-"), so callers that don't know
      * about it keep working. The heater bargraph next to it needs no
      * field of its own: it shows heater_percent / heater_failed. */
-    uint16_t     setpoint_x10;       /* 0.1 °C: 365 = 36.5 °C; 0 = none */
-    bool         setpoint_editing;   /* value blinks (shared 500 ms blink)
-                                       * while staff adjust it */
+    uint16_t     setpoint_x10;       /* 0.1 °C: 365 = 36.5 °C; 0 = none.
+                                       * Auto mode only: in manual mode the
+                                       * SET row shows heater_percent */
+    bool         setpoint_editing;   /* the SET value blinks (shared 500 ms
+                                       * blink) while staff adjust it: the
+                                       * setpoint in auto, the power in
+                                       * manual */
 
     display_mode_t screen_mode;      /* DISPLAY_MODE_GRAPHICAL (default)
                                        * or DISPLAY_MODE_TEXT - see above.

@@ -6,8 +6,9 @@ panel (panel.c): the temperature setpoint and the heater-power bargraph.
 Same pipeline and font as render_timer.py (DejaVu Sans Mono Bold, cairo,
 supersampled), so the panel reads as one typeface with the APGAR timer:
 
-  - setpoint digits, big: '0'-'9' and '-' in SP_W x SP_H cells, '.' in a
-    narrow SP_DOT_W cell ("36.5", or "--.-" when there's no setpoint)
+  - setpoint digits, big: '0'-'9', '-' and '%' in SP_W x SP_H cells,
+    '.' in a narrow SP_DOT_W cell ("36.5", or "--.-" when there's no
+    setpoint; in manual mode the heater power, "70%")
   - percent digits, small: '0'-'9' and '-' in PC_W x PC_H cells (the
     APGAR digits' size), '%' in a PC_PCT_W cell ("70%", "--%")
   - labels, each its own bitmap sized to the text: "SET" and "HEATER"
@@ -108,6 +109,7 @@ def main():
         arrays[f"sp_digit_{d}"] = glyph(d, SP_W, SP_H, WHITE)
     arrays["sp_minus"] = glyph("-", SP_W, SP_H, WHITE)
     arrays["sp_dot"] = glyph(".", SP_DOT_W, SP_H, WHITE)
+    arrays["sp_percent"] = glyph("%", SP_W, SP_H, WHITE)
     for d in "0123456789":
         arrays[f"pc_digit_{d}"] = glyph(d, PC_W, PC_H, WHITE)
     arrays["pc_minus"] = glyph("-", PC_W, PC_H, WHITE)

@@ -34,9 +34,10 @@ Screenshots (rendered by the host test's fake driver) are in
 [`../docs/screenshots/`](../docs/screenshots/):
 `landscape-v1-set-above-heater.png` is the first version, with the
 setpoint on top; `landscape-v2-heater-above-set.png` has the heater on
-top (swapped 2026-12-02); `landscape-v3-bargraph-on-top.png` is the
-current one, with the bargraph above the HEATER caption and number, level
-with the heater element it belongs to.
+top (swapped 2026-12-02); `landscape-v3-bargraph-on-top.png` has the bargraph above the HEATER
+caption and number, level with the heater element it belongs to;
+`landscape-v4-manual-shows-power.png` is the current one, auto mode
+next to manual mode (the SET row shows the heater power).
 
 **Not yet checked on the real panel.** Portrait (`ST7796_MADCTL`
 `0x48`) was; landscape uses `0x28`, which is that rotated a quarter
@@ -122,9 +123,10 @@ don't count):
 10. Manual mode, cold, heating hard
 11. Manual mode, no face (`BABY_NONE`), APGAR clock paused
 
-The setpoint is 36.5 °C in the auto-mode steps and none (`--.-`) in
-manual mode; the bargraph follows the heater percent of each step, and
-step 8 (heater failure) shows `--%` and an empty bar.
+The setpoint is 36.5 °C in the auto-mode steps; in the manual-mode
+steps the SET row shows the heater power instead. The bargraph follows
+the heater percent of each step, and step 8 (heater failure) shows
+`--%` and an empty bar.
 
 UART output (default `pico_default_uart_pins`, 115200 baud) prints the
 current step and a periodic "loop rate" measurement so you can verify
@@ -257,8 +259,14 @@ then HEATER and the percent, a dim divider, the setpoint below; the rows' y posi
   - `setpoint_editing` (`bool`): while true, the value blinks
     (shown/blank) on the shared 500 ms blink, like the paused APGAR
     clock, so staff see it is being adjusted. The °C stays.
-- **HEATER**, the heater output as a number (`70%`) and a bargraph of 10
-  segments. No new field: it shows `heater_percent` and
+- **Manual mode** (`mode` = `MODE_MANUAL`): the temperature setpoint
+  doesn't apply, so it isn't shown. The SET row shows the heater power
+  instead, big (`45%`, `--%` when failed) - in manual mode that's what
+  staff set - and the small percent under HEATER is left blank, so the
+  number appears once. `setpoint_editing` blinks it the same way.
+  Switching modes blanks the row first (the two layouts differ).
+- **HEATER**, the heater output as a number (`70%`, auto mode only) and
+  a bargraph of 10 segments. No new field: it shows `heater_percent` and
   `heater_failed`, the same as the element and rays above the face,
   and is always redrawn with them.
   - Lit segments = percent / 10 rounded up, so any output at all

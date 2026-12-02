@@ -8,11 +8,17 @@
  *                          percent (heat_indicator.c); unlit ones are a
  *                          dim outline; all unlit when failed
  *   HEATER                 caption
- *   70%                    heater output; "--%" when the heater failed
+ *   70%                    heater output; "--%" when the heater failed.
+ *                          Auto mode only: in manual mode it's the big
+ *                          number below instead
  *   ------------------     dim divider
  *   SET                    caption
- *   36.5 °C                setpoint, big; "--.-" when there is none;
- *                          blinks while it's being adjusted
+ *   36.5 °C                auto mode: the setpoint, big; "--.-" when
+ *                          there is none
+ *   70%                    manual mode: the heater power instead (what
+ *                          staff set by hand; the temperature setpoint
+ *                          doesn't apply), big; "--%" when failed.
+ *                          Either blinks while it's being adjusted.
  *
  * Heater on top, setpoint below (swapped 2026-12-02; the first version
  * had the setpoint on top, see docs/screenshots/). In the heater part
@@ -47,15 +53,26 @@ typedef struct {
 /* Captions and the divider: static, drawn once per full repaint. */
 void panel_draw_frame(const panel_box_t *b, uint16_t bg);
 
-/* The setpoint value, in 0.1 °C (365 = 36.5 °C). 0 shows "--.-";
- * values over 99.9 °C show 99.9. `visible` false blanks the value
- * (the "off" half of the editing blink); the °C unit stays. */
+/* The SET row, auto mode: the setpoint in 0.1 °C (365 = 36.5 °C) and
+ * "°C". 0 shows "--.-"; values over 99.9 °C show 99.9. `visible` false
+ * blanks the number (the "off" half of the editing blink); the unit
+ * stays. */
 void panel_draw_setpoint(const panel_box_t *b, uint16_t setpoint_x10,
                          bool visible, uint16_t bg);
 
-/* The percent readout and the bargraph. */
+/* The SET row, manual mode: the heater power, big ("70%", "--%" when
+ * failed). `visible` as above; the '%' stays. */
+void panel_draw_set_power(const panel_box_t *b, uint8_t percent,
+                          bool heater_failed, bool visible, uint16_t bg);
+
+/* Blank the whole SET row: call it before switching between the two
+ * above, whose layouts differ. */
+void panel_clear_set_row(const panel_box_t *b, uint16_t bg);
+
+/* The bargraph, and under HEATER the percent readout - or, with
+ * `show_number` false (manual mode), a blank row there. */
 void panel_draw_heater(const panel_box_t *b, uint8_t percent,
-                       bool heater_failed, uint16_t bg);
+                       bool heater_failed, bool show_number, uint16_t bg);
 
 /* Number of lit segments for `percent` (0..10), for tests. */
 int panel_lit_segments(uint8_t percent);

@@ -26,6 +26,14 @@ bar when the heater failed.
 
 `TEXT_COLS`/`TEXT_ROWS` stay 21x16.
 
+## Manual mode: heater power instead of the setpoint (2026-12-02)
+
+In manual mode the setpoint isn't relevant, so it isn't shown: the SET
+row shows the heater power instead, big (`heater_percent`, `--%` when
+failed), and the small percent under HEATER is blank. `setpoint_editing`
+blinks it, so set it while staff adjust the power by hand too. No new
+field; `setpoint_x10` is simply ignored in manual mode.
+
 ## Panel order (2026-12-02)
 
 Heater power on top (the bargraph first, then HEATER and the percent),

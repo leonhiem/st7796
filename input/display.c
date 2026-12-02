@@ -220,19 +220,29 @@ static void render_graphical_frame(void) {
 }
 
 /* the heater element + rays above the face and the panel's percent +
- * bargraph show the same two fields, so they're always redrawn together */
+ * bargraph show the same two fields, so they're always redrawn together.
+ * The small percent under the bargraph is auto mode only: in manual
+ * mode the big number in the SET row shows it (render_setpoint). */
 static void render_heat_indicator(const warmer_display_state_t *s) {
     heat_indicator_update(BAR_CX, BAR_Y, BAR_W, BAR_H,
                            RAYS_TOP_Y, RAYS_BOT_Y,
                            s->heater_percent, s->heater_failed, BG_COLOR);
-    panel_draw_heater(&PANEL, s->heater_percent, s->heater_failed, BG_COLOR);
+    panel_draw_heater(&PANEL, s->heater_percent, s->heater_failed,
+                      s->mode != MODE_MANUAL, BG_COLOR);
 }
 
-/* the setpoint blinks (shown / blank) on the shared slow blink while
- * it's being edited, like the paused APGAR clock */
+/* The SET row. Auto mode: the temperature setpoint. Manual mode: the
+ * heater power, big - the setpoint doesn't apply there, the power is
+ * what staff set. Either blinks (shown / blank) on the shared slow
+ * blink while being adjusted (setpoint_editing), like the paused APGAR
+ * clock. */
 static void render_setpoint(const warmer_display_state_t *s, bool blink_phase) {
-    panel_draw_setpoint(&PANEL, s->setpoint_x10,
-                        !s->setpoint_editing || blink_phase, BG_COLOR);
+    bool visible = !s->setpoint_editing || blink_phase;
+    if (s->mode == MODE_MANUAL) {
+        panel_draw_set_power(&PANEL, s->heater_percent, s->heater_failed, visible, BG_COLOR);
+    } else {
+        panel_draw_setpoint(&PANEL, s->setpoint_x10, visible, BG_COLOR);
+    }
 }
 
 /* Running/stopped: plain white MM:SS, flashing black-on-yellow in a
@@ -415,12 +425,20 @@ void display_update(const warmer_display_state_t *state, uint32_t now_ms) {
             render_baby(state);
         }
 
-        if (state->heater_percent != ctx.last.heater_percent ||
-            state->heater_failed  != ctx.last.heater_failed) {
+        bool mode_changed = state->mode != ctx.last.mode;
+        bool heat_changed = state->heater_percent != ctx.last.heater_percent ||
+                            state->heater_failed  != ctx.last.heater_failed;
+        if (heat_changed || mode_changed) {
             render_heat_indicator(state);
         }
 
-        if (state->setpoint_x10     != ctx.last.setpoint_x10 ||
+        if (mode_changed) {
+            /* "36.5 °C" and "70%" have different layouts: blank the row */
+            panel_clear_set_row(&PANEL, BG_COLOR);
+        }
+        if (mode_changed ||
+            (state->mode == MODE_MANUAL ? heat_changed
+                                        : state->setpoint_x10 != ctx.last.setpoint_x10) ||
             state->setpoint_editing != ctx.last.setpoint_editing ||
             (state->setpoint_editing && warn_changed)) {
             render_setpoint(state, ctx.blink_warn_phase);

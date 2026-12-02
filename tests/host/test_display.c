@@ -106,13 +106,40 @@ static int setpoint_shows(uint16_t x10, bool visible) {
 }
 static int panel_heater_matches(uint8_t pct, bool failed) {
     memcpy(saved, fb, sizeof fb);
-    panel_draw_heater(&PANEL, pct, failed, 0);
+    panel_draw_heater(&PANEL, pct, failed, true, 0);
     int same = memcmp(saved, fb, sizeof fb) == 0;
     memcpy(fb, saved, sizeof fb);
     return same;
 }
 
 static warmer_display_state_t st;
+
+/* is the whole panel exactly a fresh draw of `st` (not mid-blink)? */
+static int panel_is_fresh(void) {
+    memcpy(saved, fb, sizeof fb);
+    st7796_fill_rect(PANEL.x0, PANEL.y0, PANEL.w, PANEL.h, 0);
+    panel_draw_frame(&PANEL, 0);
+    bool manual = st.mode == MODE_MANUAL;
+    panel_draw_heater(&PANEL, st.heater_percent, st.heater_failed, !manual, 0);
+    if (manual) panel_draw_set_power(&PANEL, st.heater_percent, st.heater_failed, true, 0);
+    else        panel_draw_setpoint(&PANEL, st.setpoint_x10, true, 0);
+    int same = memcmp(saved, fb, sizeof fb) == 0;
+    memcpy(fb, saved, sizeof fb);
+    return same;
+}
+/* any ink in the small percent row under HEATER? */
+static int small_number_ink(void) {
+    int n = 0;
+    for (int y = PANEL_PC_Y; y < PANEL_PC_Y + 32; y++) for (int x = PANEL.x0; x < ST7796_WIDTH; x++) if (fb[y][x]) n++;
+    return n;
+}
+static int set_power_shows(uint8_t pct, bool failed, bool visible) {
+    memcpy(saved, fb, sizeof fb);
+    panel_draw_set_power(&PANEL, pct, failed, visible, 0);
+    int same = memcmp(saved, fb, sizeof fb) == 0;
+    memcpy(fb, saved, sizeof fb);
+    return same;
+}
 static uint32_t now;
 static void run_to(uint32_t t) { while (now < t) { now += 10; display_update(&st, now); } }
 static void press(void) { st.apgar_press = true; now += 10; display_update(&st, now); st.apgar_press = false; now += 10; display_update(&st, now); }
@@ -286,8 +313,8 @@ int main(void) {
     CHECK(y0 >= gy + 15 * FONT_H && y1 < gy + 16 * FONT_H, "text row 15 spans y %d..%d", y0, y1);
     st.screen_mode = DISPLAY_MODE_GRAPHICAL; run_to(now + 100);
 
-    /* ---- 14. setpoint ---- */
-    st.heater_failed = false;
+    /* ---- 14. setpoint (auto mode) ---- */
+    st.mode = MODE_AUTO; st.heater_failed = false; run_to(now + 100);
     CHECK(setpoint_shows(0, true), "old caller (setpoint 0): want --.-");
     st.setpoint_x10 = 365; run_to(now + 100);
     CHECK(setpoint_shows(365, true), "setpoint: want 36.5");
@@ -358,7 +385,43 @@ int main(void) {
     CHECK(heater_ink != heater_ink0, "heater change didn't show above the panel divider");
     CHECK(sp_ink != sp_ink0, "setpoint change didn't show below the panel divider");
 
-    /* ---- 18. nothing was ever blitted (partly) off screen ---- */
+    /* ---- 18. manual mode: no setpoint; the heater power big in the SET
+     * row instead, and no small number under HEATER ---- */
+    st.mode = MODE_AUTO; st.setpoint_x10 = 365; st.heater_percent = 70; st.heater_failed = false;
+    st.setpoint_editing = false; run_to(now + 100);
+    CHECK(panel_is_fresh() && small_number_ink() > 0, "auto: panel not as expected");
+    st.mode = MODE_MANUAL; run_to(now + 100);
+    CHECK(panel_is_fresh(), "auto -> manual: panel isn't a fresh manual draw (leftover setpoint?)");
+    CHECK(set_power_shows(70, false, true), "manual: SET row should show 70%%");
+    CHECK(small_number_ink() == 0, "manual: small percent under HEATER still shown");
+    st.setpoint_x10 = 370; run_to(now + 100);
+    CHECK(panel_is_fresh(), "manual: a setpoint change showed up");
+    st.heater_percent = 45; run_to(now + 100);
+    CHECK(panel_is_fresh() && set_power_shows(45, false, true), "manual: SET row didn't follow the heater (45%%)");
+    st.heater_percent = 100; run_to(now + 100);
+    CHECK(set_power_shows(100, false, true), "manual: want 100%%");
+    st.heater_percent = 5; run_to(now + 100);
+    CHECK(set_power_shows(5, false, true), "manual: want 5%%");
+    st.setpoint_editing = true;
+    sh = bl = 0;
+    for (uint32_t t = now + 3000; now < t; ) {
+        now += 10; display_update(&st, now);
+        if (set_power_shows(5, false, true)) sh++;
+        else if (set_power_shows(5, false, false)) bl++;
+    }
+    CHECK(sh > 50 && bl > 50, "manual editing: shown=%d blank=%d (want blinking)", sh, bl);
+    st.setpoint_editing = false; run_to(now + 20);
+    st.heater_failed = true; run_to(now + 100);
+    CHECK(panel_is_fresh() && set_power_shows(5, true, true), "manual, failed: want --%%");
+    st.heater_failed = false; st.heater_percent = 70; run_to(now + 100);
+    st.screen_mode = DISPLAY_MODE_TEXT; run_to(now + 100);
+    st.screen_mode = DISPLAY_MODE_GRAPHICAL; run_to(now + 100);
+    CHECK(panel_is_fresh(), "manual after text mode: panel wrong");
+    st.mode = MODE_AUTO; run_to(now + 100);
+    CHECK(panel_is_fresh() && setpoint_shows(370, true) && small_number_ink() > 0,
+          "manual -> auto: setpoint / small percent not back, or leftovers");
+
+    /* ---- 19. nothing was ever blitted (partly) off screen ---- */
     CHECK(offscreen_blits == 0, "%d bitmap blits fell (partly) off the 320x480 screen", offscreen_blits);
 
     printf(fails ? "%d FAILED\n" : "all passed\n", fails);

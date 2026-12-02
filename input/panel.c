@@ -32,6 +32,8 @@
 /* percent row: always 3 digit cells + '%' (blank leading cells), so the
  * '%' doesn't move as the number changes */
 #define PC_ROW_W         (3 * PC_W + PC_PCT_W)
+/* the same, big, in the SET row (manual mode) */
+#define SP_PC_ROW_W      (4 * SP_W)
 
 static const uint16_t *const SP_DIGITS[10] = {
     sp_digit_0, sp_digit_1, sp_digit_2, sp_digit_3, sp_digit_4,
@@ -51,16 +53,51 @@ void panel_draw_frame(const panel_box_t *b, uint16_t bg) {
     st7796_draw_bitmap(cx(b) - LABEL_HEATER_W / 2, b->y0 + HEATER_LABEL_Y,
                        LABEL_HEATER_W, LABEL_HEATER_H, label_heater);
     gfx_hline(b->x0, b->y0 + DIVIDER_Y, b->w, COLOR_DIM_GREY);
-    /* the unit belongs to the value row but never changes (and stays
-     * during the editing blink) */
-    int16_t x = cx(b) - SP_ROW_W / 2 + SP_VALUE_W + SP_UNIT_GAP;
-    st7796_draw_bitmap(x, b->y0 + SP_Y + 4, LABEL_UNIT_C_W, LABEL_UNIT_C_H, label_unit_c);
+}
+
+void panel_clear_set_row(const panel_box_t *b, uint16_t bg) {
+    st7796_fill_rect(b->x0, b->y0 + SP_Y, b->w, SP_H, bg);
+}
+
+/* "ppp" in 3 cells (leading cells blank, "--" when failed), from x */
+static void percent_cells(int16_t x, int16_t y, int16_t w, int16_t h,
+                          const uint16_t *const digits[10], const uint16_t *minus,
+                          uint8_t percent, bool heater_failed, uint16_t bg) {
+    if (percent > 100) percent = 100;
+    const uint16_t *c[3] = { 0, 0, 0 };     /* 0 = blank cell */
+    if (heater_failed) {
+        c[1] = c[2] = minus;
+    } else {
+        if (percent >= 100) c[0] = digits[1];
+        if (percent >= 10)  c[1] = digits[(percent / 10) % 10];
+        c[2] = digits[percent % 10];
+    }
+    for (int i = 0; i < 3; i++, x += w) {
+        if (c[i]) st7796_draw_bitmap(x, y, w, h, c[i]);
+        else      st7796_fill_rect(x, y, w, h, bg);
+    }
+}
+
+void panel_draw_set_power(const panel_box_t *b, uint8_t percent,
+                          bool heater_failed, bool visible, uint16_t bg) {
+    int16_t x = cx(b) - SP_PC_ROW_W / 2;
+    int16_t y = b->y0 + SP_Y;
+    if (visible) {
+        percent_cells(x, y, SP_W, SP_H, SP_DIGITS, sp_minus, percent, heater_failed, bg);
+    } else {
+        st7796_fill_rect(x, y, 3 * SP_W, SP_H, bg);
+    }
+    /* the '%' stays during the editing blink, like the °C */
+    st7796_draw_bitmap(x + 3 * SP_W, y, SP_W, SP_H, sp_percent);
 }
 
 void panel_draw_setpoint(const panel_box_t *b, uint16_t setpoint_x10,
                          bool visible, uint16_t bg) {
     int16_t x = cx(b) - SP_ROW_W / 2;
     int16_t y = b->y0 + SP_Y;
+    /* the unit stays during the editing blink */
+    st7796_draw_bitmap(x + SP_VALUE_W + SP_UNIT_GAP, y + 4,
+                       LABEL_UNIT_C_W, LABEL_UNIT_C_H, label_unit_c);
     if (!visible) {
         st7796_fill_rect(x, y, SP_VALUE_W, SP_H, bg);
         return;
@@ -91,25 +128,18 @@ int panel_lit_segments(uint8_t percent) {
 }
 
 void panel_draw_heater(const panel_box_t *b, uint8_t percent,
-                       bool heater_failed, uint16_t bg) {
+                       bool heater_failed, bool show_number, uint16_t bg) {
     if (percent > 100) percent = 100;
 
-    /* readout */
+    /* readout (manual mode: blank, the big SET-row number shows it) */
     int16_t x = cx(b) - PC_ROW_W / 2;
     int16_t y = b->y0 + PC_Y;
-    const uint16_t *c[3] = { 0, 0, 0 };     /* 0 = blank cell */
-    if (heater_failed) {
-        c[1] = c[2] = pc_minus;
+    if (show_number) {
+        percent_cells(x, y, PC_W, PC_H, PC_DIGITS, pc_minus, percent, heater_failed, bg);
+        st7796_draw_bitmap(x + 3 * PC_W, y, PC_PCT_W, PC_H, pc_percent);
     } else {
-        if (percent >= 100) c[0] = PC_DIGITS[1];
-        if (percent >= 10)  c[1] = PC_DIGITS[(percent / 10) % 10];
-        c[2] = PC_DIGITS[percent % 10];
+        st7796_fill_rect(x, y, PC_ROW_W, PC_H, bg);
     }
-    for (int i = 0; i < 3; i++, x += PC_W) {
-        if (c[i]) st7796_draw_bitmap(x, y, PC_W, PC_H, c[i]);
-        else      st7796_fill_rect(x, y, PC_W, PC_H, bg);
-    }
-    st7796_draw_bitmap(x, y, PC_PCT_W, PC_H, pc_percent);
 
     /* bar */
     int lit = heater_failed ? 0 : panel_lit_segments(percent);
