@@ -15,6 +15,10 @@ Orientation: **portrait**, 320 wide × 480 tall. Checked on the real
 panel (2026-12-02): colours and orientation are right with the
 defaults below.
 
+Screenshot (rendered by the host test's fake driver, graphical mode
+next to text mode):
+[`../docs/screenshots/portrait.png`](../docs/screenshots/portrait.png).
+
 ## Wiring
 
 Pin names as printed on the module's header:
