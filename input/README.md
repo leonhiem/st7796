@@ -12,16 +12,16 @@ the tag `portrait-base`.
 Landscape layout: the left 256×320 is the `../st7735` UI at exactly
 ×2 (the same behaviour, every size and position doubled, the artwork
 in `art/render_*.py` re-rendered at ×2). The right 223×320 is a new
-panel with the **heater power** (a percentage and a 10-segment
-bargraph) on top and the **temperature setpoint** below it (see "Setpoint and heater panel"
+panel with the **heater power** (a 10-segment bargraph, then a
+percentage) on top and the **temperature setpoint** below it (see "Setpoint and heater panel"
 below). The text console keeps its 21×16 grid with the font doubled to
 12×20, which fills the screen's height exactly.
 
 ```
  +------+----------------+----------------+
- | /!\  |  ===[####]===  |     HEATER     |
- |      |   ) ) ) ) )    |      70%       |
- | bell |                |  ■■■■■■■□□□    |
+ | /!\  |  ===[####]===  |  ■■■■■■■□□□    |
+ |      |   ) ) ) ) )    |     HEATER     |
+ | bell |                |      70%       |
  |      |   (face)  [t]  |----------------|
  | ther |                |      SET       |
  |      |----------------|    36.5 °C     |
@@ -33,10 +33,10 @@ below). The text console keeps its 21×16 grid with the font doubled to
 Screenshots (rendered by the host test's fake driver) are in
 [`../docs/screenshots/`](../docs/screenshots/):
 `landscape-v1-set-above-heater.png` is the first version, with the
-setpoint on top; `landscape-v2-heater-above-set.png` is the current
-one, heater on top (swapped 2026-12-02: the bargraph now sits level
-with the heater element it belongs to, the setpoint level with the
-face).
+setpoint on top; `landscape-v2-heater-above-set.png` has the heater on
+top (swapped 2026-12-02); `landscape-v3-bargraph-on-top.png` is the
+current one, with the bargraph above the HEATER caption and number, level
+with the heater element it belongs to.
 
 **Not yet checked on the real panel.** Portrait (`ST7796_MADCTL`
 `0x48`) was; landscape uses `0x28`, which is that rotated a quarter
@@ -244,8 +244,8 @@ full struct.
 ## Setpoint and heater panel
 
 The landscape layout's right-hand panel (`panel.c`, glyphs from
-`art/render_panel.py`, the APGAR digits' font). Heater on top, a dim
-divider, the setpoint below; the rows' y positions are `PANEL_*` in
+`art/render_panel.py`, the APGAR digits' font). The bargraph on top,
+then HEATER and the percent, a dim divider, the setpoint below; the rows' y positions are `PANEL_*` in
 `panel.h`.
 
 - **SET** and the setpoint, big: `36.5 °C`. Two new fields in

@@ -28,8 +28,9 @@ bar when the heater failed.
 
 ## Panel order (2026-12-02)
 
-Heater power (percent + bargraph) on top, the setpoint below it - the
-first version had them the other way round. Layout only, no API change.
+Heater power on top (the bargraph first, then HEATER and the percent),
+the setpoint below it - the first version had them the other way
+round. Layout only, no API change.
 
 ## Mode word: "MANUAL" in full (2026-12-02)
 

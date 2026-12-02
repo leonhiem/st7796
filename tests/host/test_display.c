@@ -342,9 +342,10 @@ int main(void) {
     CHECK(fb[DIV2_Y][PDIV_X - 1] == COLOR_DIM_GREY && fb[DIV2_Y][PDIV_X + 2] != COLOR_DIM_GREY,
           "horizontal divider should end at the panel divider");
 
-    /* ---- 17. order in the panel: heater on top, then the divider, then
-     * the setpoint (swapped 2026-12-02) ---- */
-    CHECK(PANEL_BAR_Y + PANEL_BAR_H < PANEL_DIVIDER_Y && PANEL_DIVIDER_Y < PANEL_SET_LABEL_Y &&
+    /* ---- 17. order in the panel: bargraph, HEATER + percent, divider,
+     * SET + setpoint (2026-12-02) ---- */
+    CHECK(PANEL_BAR_Y + PANEL_BAR_H < PANEL_HEATER_LABEL_Y && PANEL_HEATER_LABEL_Y < PANEL_PC_Y &&
+          PANEL_PC_Y + 32 < PANEL_DIVIDER_Y && PANEL_DIVIDER_Y < PANEL_SET_LABEL_Y &&
           PANEL_SP_Y + 60 <= ST7796_HEIGHT, "panel rows out of order or off screen");
     CHECK(fb[PANEL_DIVIDER_Y][PANEL.x0 + 5] == COLOR_DIM_GREY, "panel divider missing at y=%d", PANEL_DIVIDER_Y);
     int heater_ink = 0, sp_ink = 0;

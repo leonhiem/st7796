@@ -3,19 +3,21 @@
  * setpoint and the heater-power bargraph (see display.h for where it
  * sits, and art/render_panel.py for the glyphs).
  *
- *   HEATER                 caption
- *   70%                    heater output; "--%" when the heater failed
  *   [■■■■■■■□□□]           10 segments, lit = ceil(percent / 10), filled
  *                          in the heater element's colour for that
  *                          percent (heat_indicator.c); unlit ones are a
  *                          dim outline; all unlit when failed
+ *   HEATER                 caption
+ *   70%                    heater output; "--%" when the heater failed
  *   ------------------     dim divider
  *   SET                    caption
  *   36.5 °C                setpoint, big; "--.-" when there is none;
  *                          blinks while it's being adjusted
  *
  * Heater on top, setpoint below (swapped 2026-12-02; the first version
- * had the setpoint on top, see docs/screenshots/).
+ * had the setpoint on top, see docs/screenshots/). In the heater part
+ * the bargraph comes first, level with the heater element, then its
+ * caption and number (also 2026-12-02).
  */
 #ifndef PANEL_H
 #define PANEL_H
@@ -26,9 +28,9 @@
 /* Vertical layout, from the top of the box (box height 320); x is
  * centred on x0 + w / 2. Here rather than in panel.c so the host test
  * uses the same numbers. */
-#define PANEL_HEATER_LABEL_Y  30
-#define PANEL_PC_Y            58     /* percent row, PC_H = 32 tall */
-#define PANEL_BAR_Y           102    /* bargraph, 52 tall: to 153 */
+#define PANEL_BAR_Y           24     /* bargraph, 52 tall: to 75 */
+#define PANEL_HEATER_LABEL_Y  92
+#define PANEL_PC_Y            120    /* percent row, PC_H = 32 tall: to 151 */
 #define PANEL_BAR_H           52
 #define PANEL_N_SEG           10
 #define PANEL_SEG_W           17
