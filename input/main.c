@@ -10,7 +10,8 @@
  * so every visual element can be checked on the real PCB in one loop:
  *
  *    1. Comfortable, heater idle                          (4 s)
- *    2. Comfortable, heater gentle maintain (~35%)         (4 s)
+ *    2. Comfortable, heater gentle maintain (~35%),        (4 s)
+ *       setpoint being adjusted to 37.0 (blinks)
  *    3. Cold, heater ramping (~70%)                        (4 s)
  *    4. Cold, heater at full power (100%)                  (4 s)
  *    5. Warming up, approaching target (~55%)               (4 s)
@@ -20,6 +21,10 @@
  *    9. Manual mode, comfortable                            (4 s)
  *   10. Manual mode, cold, heating hard                     (4 s)
  *   11. Manual mode, no face (BABY_NONE), APGAR clock paused (4 s)
+ *
+ * Setpoint (landscape panel): 36.5 C in auto mode, none ("--.-") in
+ * manual mode. The panel's heater bargraph follows heater_percent;
+ * step 8 shows "--%" and an empty bar.
  *
  * Then loops back. The demo also shows that the main loop runs
  * at >1 kHz - the print "tick" is just a counter to prove it.
@@ -81,10 +86,11 @@ static const demo_step_t demo[] = {
             .alarm = false,
             .heater_percent = 0,
             .baby = BABY_OK,
+            .setpoint_x10 = 365,
         },
     },
     {
-        .name = "2. Comfortable, gentle maintain heat",
+        .name = "2. Comfortable, gentle heat, setpoint being adjusted",
         .state = {
             .mode = MODE_AUTO,
             .heater_on = true,
@@ -94,6 +100,8 @@ static const demo_step_t demo[] = {
             .alarm = false,
             .heater_percent = 35,
             .baby = BABY_OK,
+            .setpoint_x10 = 370,
+            .setpoint_editing = true,
         },
     },
     {
@@ -107,6 +115,7 @@ static const demo_step_t demo[] = {
             .alarm = false,
             .heater_percent = 70,
             .baby = BABY_COLD,
+            .setpoint_x10 = 365,
         },
     },
     {
@@ -120,6 +129,7 @@ static const demo_step_t demo[] = {
             .alarm = false,
             .heater_percent = 100,
             .baby = BABY_COLD,
+            .setpoint_x10 = 365,
         },
     },
     {
@@ -133,6 +143,7 @@ static const demo_step_t demo[] = {
             .alarm = false,
             .heater_percent = 55,
             .baby = BABY_WARMING,
+            .setpoint_x10 = 365,
         },
     },
     {
@@ -146,6 +157,7 @@ static const demo_step_t demo[] = {
             .alarm = true,
             .heater_percent = 0,
             .baby = BABY_HOT,
+            .setpoint_x10 = 365,
         },
     },
     {
@@ -159,6 +171,7 @@ static const demo_step_t demo[] = {
             .alarm = false,
             .heater_percent = 50,
             .baby = BABY_WARMING,
+            .setpoint_x10 = 365,
         },
     },
     {
@@ -172,6 +185,7 @@ static const demo_step_t demo[] = {
             .alarm = true,
             .heater_percent = 0,
             .baby = BABY_COLD,
+            .setpoint_x10 = 365,
         },
     },
     {
@@ -185,6 +199,7 @@ static const demo_step_t demo[] = {
             .alarm = false,
             .heater_percent = 40,
             .baby = BABY_OK,
+            .setpoint_x10 = 0,
         },
     },
     {
@@ -198,6 +213,7 @@ static const demo_step_t demo[] = {
             .alarm = false,
             .heater_percent = 90,
             .baby = BABY_COLD,
+            .setpoint_x10 = 0,
         },
     },
     {
@@ -211,6 +227,7 @@ static const demo_step_t demo[] = {
             .alarm = false,
             .heater_percent = 40,
             .baby = BABY_NONE,
+            .setpoint_x10 = 0,
         },
     },
 };

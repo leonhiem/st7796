@@ -9,16 +9,22 @@ used.
 
 Everything is in [`input/`](input/README.md): the driver
 (`st7796.c/h`), the display state machine (`display.c/h`, the same API
-as the st7735 version), the artwork re-rendered for the bigger screen,
+as the st7735 version, plus the setpoint fields in landscape), the
+artwork re-rendered for the bigger screen,
 and a demo `main.c`. `tests/host/` runs the display code on a PC against
 a framebuffer.
 
 ## Orientation
 
-**Portrait**: 320 pixels wide, 480 tall (`ST7796_MADCTL` = `0x48` in
-`input/st7796.h`). Checked on the real panel (2026-12-02): colours and
-orientation are right. This version is the base, tagged
-`portrait-base`; a landscape layout would be a variant of it.
+This is the **landscape** branch: 480 pixels wide, 320 tall
+(`ST7796_MADCTL` = `0x28` in `input/st7796.h`). The left 256×320 is the
+st7735 UI at 2×. The right side is a new panel with the temperature
+setpoint and a heater-power bargraph. Not yet checked on the real
+panel.
+
+The **portrait** version (320×480, `0x48`, checked on the panel
+2026-12-02) is the base, tagged `portrait-base`; `main` is still
+portrait.
 
 ## Wiring
 

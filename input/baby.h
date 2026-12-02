@@ -24,7 +24,7 @@ typedef enum {
 } baby_state_t;
 
 /* Draw the face at (cx, cy) = center. `bg` is only used by BABY_NONE,
- * which fills the face's 200x200 box with it (the face bitmaps are
+ * which fills the face's 160x160 box with it (the face bitmaps are
  * full-bleed, so they need no pre-clear). */
 void baby_draw(int16_t cx, int16_t cy, baby_state_t state, uint16_t bg);
 

@@ -4,7 +4,7 @@
  * A second display mode alongside the graphical warmer UI: a plain
  * 21x16 character grid (12x20 baked font: the 6x10 X11 "fixed" font
  * with every pixel doubled, see art/render_font.py), centred on the
- * 320x480 screen,
+ * 480x320 screen,
  * driven by row-addressed commands (clear / seek / write) rather than
  * a persistent framebuffer - display.c owns the cursor row and
  * dispatches commands from warmer_display_state_t.text into these
@@ -17,7 +17,7 @@
 
 /* Kept at the ST7735's 21x16 so the API (text.line[TEXT_COLS + 1])
  * doesn't change. With the 12x20 font that's 252x320, centred on the
- * 320x480 screen: 34px margin left and right, 80px top and bottom. */
+ * 480x320 screen: the full height, 114px margin left and right. */
 #define TEXT_COLS 21
 #define TEXT_ROWS 16
 

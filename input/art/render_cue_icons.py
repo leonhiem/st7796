@@ -39,9 +39,9 @@ import os
 import cairo
 from PIL import Image
 
-# ST7735 sizes (20, 16) x2.5 for the 320x480 ST7796 layout
-THERM_SIZE = 50
-CLOCK_SIZE = 40
+# ST7735 sizes (20, 16) x2 for the 480x320 ST7796 landscape layout
+THERM_SIZE = 40
+CLOCK_SIZE = 32
 SS = 10
 COLOR = (1.0, 1.0, 1.0)  # plain white - neutral label, not a status/alarm color
 

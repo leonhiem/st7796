@@ -35,10 +35,10 @@ import cairo
 from PIL import Image
 
 # All shapes below are drawn in a 28x28 design space (the ST7735 icon
-# size); new_ctx() scales that up to the 70x70 ST7796 cell (2.5x, the
-# same factor as the rest of the 320x480 layout).
+# size); new_ctx() scales that up to the 56x56 ST7796 cell (2x, the
+# same factor as the rest of the landscape layout).
 D = 28
-W = H = 70
+W = H = 56
 SS = 10
 SW = SH = W * SS
 

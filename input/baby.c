@@ -7,15 +7,15 @@
  *   BABY_HOT  -> 1F975 hot face
  * BABY_WARMING has no distinct emoji and reuses the cold face (baby
  * hasn't reached comfortable yet) - flag if a dedicated one is wanted.
- * BABY_NONE draws no face: the same 200x200 box is filled with `bg`, so
+ * BABY_NONE draws no face: the same 160x160 box is filled with `bg`, so
  * whatever face was there before is erased.
  */
 #include "baby.h"
 #include "st7796.h"
 #include "face_bitmaps.h"
 
-#define FACE_W 200   /* art/render_faces.py */
-#define FACE_H 200
+#define FACE_W 160   /* art/render_faces.py */
+#define FACE_H 160
 
 void baby_draw(int16_t cx, int16_t cy, baby_state_t state, uint16_t bg) {
     if (state == BABY_NONE) {

@@ -10,7 +10,8 @@
 _Static_assert(FONT_W * TEXT_COLS <= ST7796_WIDTH, "text grid too wide for screen");
 _Static_assert(FONT_H * TEXT_ROWS <= ST7796_HEIGHT, "text grid too tall for screen");
 
-/* the grid (21x16 cells of 12x20 = 252x320) is centred on the screen */
+/* the grid (21x16 cells of 12x20 = 252x320) is centred on the screen:
+ * it fills the height exactly, with 114px left and right */
 #define TEXT_X0 ((ST7796_WIDTH  - FONT_W * TEXT_COLS) / 2)
 #define TEXT_Y0 ((ST7796_HEIGHT - FONT_H * TEXT_ROWS) / 2)
 

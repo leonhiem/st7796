@@ -15,14 +15,20 @@
  *                                         console, centred, see `text` below
  *                                         and text_console.h.
  *
- * Graphical layout (320x480 portrait, ST7796):
+ * Graphical layout (480x320 landscape, ST7796): the ST7735's 128x160
+ * screen at 2x on the left, a new panel on the right.
  *
- *   icon column on LEFT     (x = 0..79, full height, 4 icons:
+ *   x 0..255, the ST7735 UI at 2x:
+ *     icon column           (x = 0..63, full height, 4 icons:
  *                            FAIL / ALARM / SENSOR / MODE top to bottom)
- *   grey vertical divider   (x = 82)
- *   heater bar + heat rays  (centered above the face)
- *   baby face (emoji)       (centered, a bit below screen middle)
- *   APGAR timer (MM:SS)     (centered, between the face and the bottom edge)
+ *     grey vertical divider (x = 66)
+ *     heater bar + heat rays (centered above the face)
+ *     baby face (emoji)     (centered, a bit below screen middle)
+ *     APGAR timer (MM:SS)   (centered, between the face and the bottom edge)
+ *   grey vertical divider   (x = 256)
+ *   x 257..479, the panel (panel.h):
+ *     setpoint              (SET  36.5 °C, blinks while being adjusted)
+ *     heater power          (HEATER  70%, and a 10-segment bargraph)
  *
  * Changes to this struct have been additive so far; the one exception
  * is `apgar_start`, replaced by `apgar_press` + `apgar_reset` (start /
@@ -94,6 +100,14 @@ typedef struct {
      * caller's job to detect; the display only sees `apgar_reset`. */
     bool         apgar_press;
     bool         apgar_reset;
+
+    /* Temperature setpoint, landscape panel. Added after the fields
+     * above, and 0 means "none" ("--.-"), so callers that don't know
+     * about it keep working. The heater bargraph next to it needs no
+     * field of its own: it shows heater_percent / heater_failed. */
+    uint16_t     setpoint_x10;       /* 0.1 °C: 365 = 36.5 °C; 0 = none */
+    bool         setpoint_editing;   /* value blinks (shared 500 ms blink)
+                                       * while staff adjust it */
 
     display_mode_t screen_mode;      /* DISPLAY_MODE_GRAPHICAL (default)
                                        * or DISPLAY_MODE_TEXT - see above.

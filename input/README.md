@@ -1,19 +1,39 @@
 # Baby Warmer Display Demo (ST7796 + RP2040)
 
 Standalone demo of the new graphical UI for the baby warmer.
-Runs on a custom RP2040 PCB with a 4.0" 320×480 ST7796S LCD
-(ZJY400S110TTG01-ST7796; its touch screen is not used).
+Runs on a custom RP2040 PCB with a 4.0" ST7796S LCD
+(ZJY400S110TTG01-ST7796; its touch screen is not used), in
+**landscape**: 480 wide × 320 tall.
 
-This is the `../st7735` UI, the same behaviour and the same `display.h`
-API, moved to the bigger panel: every size and x position is the
-ST7735 one ×2.5, the artwork (`art/render_*.py`) is re-rendered at that
-scale, and the extra height (480 is 3× 160) goes into the margins and
-the heat rays. The text console keeps its 21×16 grid with the font
-doubled to 12×20.
+This is the `landscape` branch. The portrait version (the `../st7735`
+UI at ×2.5 filling the whole 320×480 screen, checked on the panel) is
+the tag `portrait-base`.
 
-Orientation: **portrait**, 320 wide × 480 tall. Checked on the real
-panel (2026-12-02): colours and orientation are right with the
-defaults below.
+Landscape layout: the left 256×320 is the `../st7735` UI at exactly
+×2 (the same behaviour, every size and position doubled, the artwork
+in `art/render_*.py` re-rendered at ×2). The right 223×320 is a new
+panel with the **temperature setpoint** and the **heater power**: a
+percentage and a 10-segment bargraph (see "Setpoint and heater panel"
+below). The text console keeps its 21×16 grid with the font doubled to
+12×20, which fills the screen's height exactly.
+
+```
+ +----+------------------+----------------+
+ | /!\|   ===[####]===   |      SET       |
+ |    |    ) ) ) ) )     |    36.5 °C     |
+ |bell|                  |----------------|
+ |    |    (face)   [t]  |     HEATER     |
+ |ther|                  |      70%       |
+ |    |------------------|  ■■■■■■■□□□    |
+ |AUTO|     00:43   (c)  |                |
+ +----+------------------+----------------+
+   0   66              256              479
+```
+
+**Not yet checked on the real panel.** Portrait (`ST7796_MADCTL`
+`0x48`) was; landscape uses `0x28`, which is that rotated a quarter
+turn. If the picture is upside down, use `0xE8` (see "Color or
+orientation wrong?").
 
 ## Wiring
 
@@ -82,7 +102,8 @@ they just come 4 s later for every loop that has passed (the pauses
 don't count):
 
 1. Comfortable, heater idle (0 %)
-2. Comfortable, gentle maintain heat (~35 %)
+2. Comfortable, gentle maintain heat (~35 %), setpoint being adjusted
+   to 37.0 °C (blinks)
 3. Cold, heater ramping (~70 %)
 4. Cold, heater at full power (100 %)
 5. Warming up, approaching target (~55 %)
@@ -92,6 +113,10 @@ don't count):
 9. Manual mode, comfortable
 10. Manual mode, cold, heating hard
 11. Manual mode, no face (`BABY_NONE`), APGAR clock paused
+
+The setpoint is 36.5 °C in the auto-mode steps and none (`--.-`) in
+manual mode; the bargraph follows the heater percent of each step, and
+step 8 (heater failure) shows `--%` and an empty bar.
 
 UART output (default `pico_default_uart_pins`, 115200 baud) prints the
 current step and a periodic "loop rate" measurement so you can verify
@@ -110,6 +135,8 @@ the main loop is not being stalled by the display updates.
         │                         color-coded green..red by heater percent
         ├── apgar_timer.c       — MM:SS elapsed-time readout below the face
         │     └── digit_bitmaps.h   (baked RGB565, input/art/render_timer.py)
+        ├── panel.c             — right-hand panel: setpoint + heater bargraph
+        │     └── panel_bitmaps.h   (baked RGB565, input/art/render_panel.py)
         ├── text_console.c      — 21x16 fixed-font ASCII console, centred
         │     └── font_bitmaps.h    (baked RGB565, input/art/render_font.py)
         ├── cue_icons.c         — thermometer + clock label icons (see below)
@@ -120,9 +147,10 @@ the main loop is not being stalled by the display updates.
 
 Layout: a 4-icon column on the left, a dim vertical divider, then the
 heater element + rays centered above the baby's face, a dim horizontal
-divider (touching the vertical one, so the two read as one connected
+divider (touching the vertical ones, so the lines read as one connected
 frame), and an APGAR timer (`MM:SS`, counting up) below it in the
-remaining strip down to the bottom edge. See the top comment in
+remaining strip down to the bottom edge. Right of a second vertical
+divider, the setpoint and heater panel. See the top comment in
 `display.h`/`display.c` for exact coordinates. That's
 `DISPLAY_MODE_GRAPHICAL`; the other mode, `DISPLAY_MODE_TEXT`, replaces
 all of it with a plain character grid - see "Text mode" below.
@@ -151,7 +179,7 @@ tuned to be nearly invisible (a quiet, inactive status) - neither
 reads correctly as a permanent neutral label, so `cue_icons.c` bakes
 its own plain white pair instead. Both fit in the margin either row
 already had spare: the face bitmap's visible circle only fills the
-center of its 200x200 box, and the timer only spans 115px of its row -
+center of its 160x160 box, and the timer only spans 92px of its row -
 neither had to shrink.
 
 ## Text mode
@@ -174,7 +202,7 @@ the classic xterm/X11 "fixed" font), with every pixel doubled, not
 rendered from a vector font like the rest of the artwork - see
 `art/render_font.py` for why that distinction matters. The grid is the
 ST7735's, so `TEXT_COLS` and the API stay the same; at 12x20 it is
-252x320, centred on the screen. It's driven by a small cursor-addressed
+252x320: the screen's full height, centred left to right. It's driven by a small cursor-addressed
 command set, not a framebuffer the caller fills in:
 
 ```c
@@ -201,10 +229,38 @@ entered, and the APGAR clock keeps running underneath regardless of
 which mode is on screen. See the top comment in `display.h` for the
 full struct.
 
+## Setpoint and heater panel
+
+The landscape layout's right-hand panel (`panel.c`, glyphs from
+`art/render_panel.py`, the APGAR digits' font):
+
+- **SET** and the setpoint, big: `36.5 °C`. Two new fields in
+  `warmer_display_state_t`, both additive:
+  - `setpoint_x10` (`uint16_t`, 0.1 °C: `365` = 36.5 °C). `0` means
+    "no setpoint" and shows `--.-`, so a caller that doesn't know the
+    field gets that. Values over 99.9 show 99.9; below 10.0 there is no
+    leading zero (` 9.5`).
+  - `setpoint_editing` (`bool`): while true, the value blinks
+    (shown/blank) on the shared 500 ms blink, like the paused APGAR
+    clock, so staff see it is being adjusted. The °C stays.
+- **HEATER**, the heater output as a number (`70%`) and a bargraph of 10
+  segments. No new field: it shows `heater_percent` and
+  `heater_failed`, the same as the element and rays above the face,
+  and is always redrawn with them.
+  - Lit segments = percent / 10 rounded up, so any output at all
+    lights one (1-10 % = 1 segment, 100 % = 10).
+  - Lit segments are filled in the element's colour for that percent
+    (the same palette, `heat_color_for_percent()`), so the bar and the
+    element always match. Unlit segments are a dim outline: at low
+    percent the lit colour is itself a dark grey, so a dim fill would
+    not tell them apart.
+  - `heater_failed`: `--%` and all segments unlit, like the rays going
+    off (a fault, not heat).
+
 ## No face
 
 `baby = BABY_NONE` (value `4`, added after the other faces so they keep
-their numbers) shows no face: the face's 200x200 box is filled with the
+their numbers) shows no face: the face's 160x160 box is filled with the
 background colour. The thermometer cue next to the face goes too:
 a temperature label beside an empty space reads as odd. The horizontal
 divider, which crosses that box and is redrawn with every face, stays. It's for states where the skin reading isn't meaningful (manual
@@ -279,7 +335,7 @@ Once the demo looks good on the PCB:
    `baby.c/h`, `face_bitmaps.h`, `heat_indicator.c/h`,
    `apgar_timer.c/h`, `digit_bitmaps.h`, `text_console.c/h`,
    `font_bitmaps.h`, `cue_icons.c/h`, `cue_icon_bitmaps.h`,
-   `display.c/h`
+   `panel.c/h`, `panel_bitmaps.h`, `display.c/h`
    into the existing warmer project.
 2. Add the same lines to its `CMakeLists.txt`.
 3. In the warmer's main loop:
@@ -293,24 +349,25 @@ scanning, and 7-segment refresh remain undisturbed.
 
 ## Performance notes
 
-The screen is 9× bigger than the ST7735's, so everything takes longer
-to send. At 32 MHz SPI (31.25 MHz actual on a 125 MHz RP2040):
+The screen is 7.5× the ST7735's pixels, so everything takes longer to
+send. At 32 MHz SPI (31.25 MHz actual on a 125 MHz RP2040):
 
-- A full screen is 320×480×2 = 307 200 bytes, ~80 ms. That happens at
+- A full screen is 480×320×2 = 307 200 bytes, ~80 ms. That happens at
   `display_init()` and when `screen_mode` switches (plus a full
-  repaint of the graphical UI, ~115 ms in all).
-- A face change (200×200, 80 KB) is ~20 ms; an icon (70×70, ~10 KB)
-  ~2.5 ms; a timer tick (5 glyphs, ~9 KB) ~2.5 ms; a heater change
-  (procedural, many small rects) a few ms.
-- So the old "every `display_update()` path is under 5 ms" no longer
-  holds for face changes and screen-mode switches. These are rare
-  (state changes, not every loop), but if the PID loop can't take a
-  20 ms gap, the SPI clock can go up (the ST7796S usually runs fine
+  repaint of the graphical UI, ~110 ms in all).
+- A face change (160×160, 51 KB) is ~13 ms; an icon (56×56, ~6 KB)
+  ~1.6 ms; a timer tick (5 glyphs, ~6 KB) ~1.5 ms; a setpoint change
+  (4 glyphs, ~16 KB) ~4 ms; a heater change (element and rays,
+  procedural, plus the percent and bargraph) a few ms.
+- So the ST7735's "every `display_update()` path is under 5 ms" no
+  longer holds for face changes and screen-mode switches. These are
+  rare (state changes, not every loop), but if the PID loop can't take
+  a 13 ms gap, the SPI clock can go up (the ST7796S usually runs fine
   at 40-62.5 MHz) or the transfers can move to DMA.
 
-Flash: the baked artwork is ~430 KB (faces 240 KB, icons 98 KB, font
-45 KB, digits 42 KB), the demo firmware 461 KB in all - fine for the
-Pico's 2 MB.
+Flash: the baked artwork is ~365 KB (faces 154 KB, panel 72 KB, icons
+63 KB, font 45 KB, digits 27 KB), the demo firmware 396 KB in all -
+fine for the Pico's 2 MB.
 
 ## Artwork attribution
 
@@ -319,8 +376,9 @@ The 3 baby-face emoji (`face_bitmaps.h`) are from
 fetched from `openmoji_src/`, License: CC BY-SA 4.0. The FAIL, ALARM
 and SENSOR icons (`icon_bitmaps.h`) and the 2 cue icons
 (`cue_icon_bitmaps.h`) are original artwork rendered for this project.
-The MODE icon's words "AUTO"/"MAN" (also `icon_bitmaps.h`) and the
-APGAR timer digits (`digit_bitmaps.h`) are rendered from the system
+The MODE icon's words "AUTO"/"MAN" (also `icon_bitmaps.h`), the
+APGAR timer digits (`digit_bitmaps.h`) and the panel's digits and
+labels (`panel_bitmaps.h`) are rendered from the system
 font DejaVu Sans Mono Bold (Bitstream Vera-derived license, permissive,
 redistributable) — only the resulting baked bitmap is embedded, no
 font file is shipped. The text-console font (`font_bitmaps.h`) is
@@ -346,8 +404,9 @@ permissive), and the X11 misc-fixed-derived text-console font (public domain, pe
 Both are compile-time options in `st7796.h` (or `-D` on the compiler
 command line):
 
-- `ST7796_MADCTL`, default `0x48` (MX | BGR, portrait; right on the
-  ZJY400S110TTG01 panel). Upside down:
-  `0x88`. Red and blue swapped: clear bit 3 (`0x40` / `0x80`).
+- `ST7796_MADCTL`, default `0x28` (MV | BGR, landscape). That is the
+  portrait `0x48` (MX | BGR, checked on the ZJY400S110TTG01 panel)
+  turned a quarter turn. The other landscape, rotated 180°: `0xE8`.
+  Red and blue swapped: clear bit 3.
 - `ST7796_INVERT`, default `0` (right on the ZJY400S110TTG01 panel). Set to `1` if black shows as white
   (some panel batches need display inversion on).

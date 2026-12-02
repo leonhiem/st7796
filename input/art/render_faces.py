@@ -20,7 +20,7 @@ import subprocess
 import math
 from PIL import Image
 
-FACE_W = FACE_H = 200   # ST7735's 80 x2.5 for the 320x480 ST7796
+FACE_W = FACE_H = 160   # ST7735's 80 x2 for the 480x320 ST7796 landscape
 SUPERSAMPLE_PX = 1000  # rsvg-convert render size before downsampling
 
 SRC = {

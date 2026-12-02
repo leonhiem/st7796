@@ -2,8 +2,9 @@
  * test_display.c - host test of input/display.c: runs it against
  * fake_st7796.c (a framebuffer instead of SPI) and checks the pixels.
  * Covers BABY_NONE, the APGAR clock (start/pause/continue/reset), the
- * AUTO/MAN mode word, and the 320x480 layout (nothing off screen, the
- * text grid centred, heater redraws leaving no stale pixels).
+ * AUTO/MAN mode word, the 480x320 landscape layout (nothing off screen,
+ * the text grid centred, heater redraws leaving no stale pixels) and
+ * the right-hand panel (setpoint, heater percent + bargraph).
  * Build and run: make -C tests/host check
  */
 #include <stdio.h>
@@ -16,11 +17,12 @@
 #include "gfx.h"
 #include "icons.h"
 #include "heat_indicator.h"
+#include "panel.h"
 /* the generated sizes (the bitmap headers themselves define arrays, so
  * including them here would define them twice) */
-#define DIGIT_W 25
-#define DIGIT_H 40
-#define COLON_W 15
+#define DIGIT_W 20
+#define DIGIT_H 32
+#define COLON_W 12
 #define FONT_W  12
 #define FONT_H  20
 extern uint16_t fb[ST7796_HEIGHT][ST7796_WIDTH];
@@ -28,20 +30,26 @@ extern int offscreen_blits;
 extern const uint16_t icon_auto_on[ICON_W * ICON_H], icon_man_on[ICON_W * ICON_H];
 
 /* layout, as in display.c */
-#define CX       198                  /* content centre x */
-#define FACE_CY  300
-#define FACE_X0  (CX - 100)           /* 200x200 face box */
-#define FACE_Y0  (FACE_CY - 100)
-#define DIV_X    82
-#define DIV2_Y   390
-#define THERM_X  262
-#define THERM_Y  275
-#define THERM_SZ 50
-#define MODE_X   5                    /* icon slot 3: x = 5, y = 3 * 120 + 25 */
-#define MODE_Y   385
+#define CX       158                  /* content centre x */
+#define FACE_CY  200
+#define FACE_SZ  160
+#define FACE_X0  (CX - FACE_SZ / 2)   /* 160x160 face box */
+#define FACE_Y0  (FACE_CY - FACE_SZ / 2)
+#define DIV_X    66
+#define PDIV_X   256                  /* panel divider */
+#define DIV2_Y   272
+#define THERM_X  210
+#define THERM_Y  180
+#define THERM_SZ 40
+#define MODE_X   4                    /* icon slot 3: x = 4, y = 3 * 80 + 12 */
+#define MODE_Y   252
+static const panel_box_t PANEL = { PDIV_X + 1, 0, ST7796_WIDTH - PDIV_X - 1, ST7796_HEIGHT };
+/* bargraph segments, as panel.c: 10 x 17px with 2px gaps, centred, y 240..291 */
+#define SEG_X(i) (PANEL.x0 + PANEL.w / 2 - (10 * 17 + 9 * 2) / 2 + (i) * 19)
+#define SEG_CY   (240 + 26)
 
 #define TX (CX - (DIGIT_W*4+COLON_W)/2)
-#define TY 405
+#define TY 284
 #define TW (DIGIT_W*4+COLON_W)
 static int fails;
 #define CHECK(c, ...) do { if (!(c)) { fails++; printf("FAIL %s:%d: ", __FILE__, __LINE__); printf(__VA_ARGS__); printf("\n"); } } while (0)
@@ -84,6 +92,24 @@ static void mode_slot_colours(int *white, int *coloured) {
     }
 }
 
+/* the setpoint row as panel.c lays it out: "dd.d" + gap + unit, centred */
+static int sp_x0(void) { return PANEL.x0 + PANEL.w / 2 - (3 * 38 + 16 + 6 + 31) / 2; }
+/* does the setpoint area show exactly `x10` (as panel_draw_setpoint)? */
+static int setpoint_shows(uint16_t x10, bool visible) {
+    memcpy(saved, fb, sizeof fb);
+    panel_draw_setpoint(&PANEL, x10, visible, 0);
+    int same = memcmp(saved, fb, sizeof fb) == 0;
+    memcpy(fb, saved, sizeof fb);
+    return same;
+}
+static int panel_heater_matches(uint8_t pct, bool failed) {
+    memcpy(saved, fb, sizeof fb);
+    panel_draw_heater(&PANEL, pct, failed, 0);
+    int same = memcmp(saved, fb, sizeof fb) == 0;
+    memcpy(fb, saved, sizeof fb);
+    return same;
+}
+
 static warmer_display_state_t st;
 static uint32_t now;
 static void run_to(uint32_t t) { while (now < t) { now += 10; display_update(&st, now); } }
@@ -101,6 +127,15 @@ static void watch(uint32_t t, uint32_t secs, int *shown, int *blank, int *yellow
     }
 }
 
+static void watch_setpoint(uint32_t t, uint16_t x10, int *shown, int *blank) {
+    *shown = *blank = 0;
+    while (now < t) {
+        now += 10; display_update(&st, now);
+        if (setpoint_shows(x10, true)) (*shown)++;
+        else if (setpoint_shows(x10, false)) (*blank)++;
+    }
+}
+
 int main(void) {
     display_init();
     st.mode = MODE_AUTO; st.sensor_connected = true; st.baby = BABY_OK;
@@ -110,7 +145,7 @@ int main(void) {
     /* ---- 1. BABY_NONE ---- */
     st.baby = BABY_NONE; run_to(100);
     int nonblack = 0;
-    for (int y = FACE_Y0; y < FACE_Y0 + 200; y++) for (int x = FACE_X0; x < FACE_X0 + 200; x++) {
+    for (int y = FACE_Y0; y < FACE_Y0 + FACE_SZ; y++) for (int x = FACE_X0; x < FACE_X0 + FACE_SZ; x++) {
         if (y == DIV2_Y) continue;                      /* horizontal divider */
         if (fb[y][x]) nonblack++;
     }
@@ -122,7 +157,7 @@ int main(void) {
     st.baby = BABY_HOT; run_to(200);
     memcpy(saved, fb, sizeof fb);
     baby_draw(CX, FACE_CY, BABY_HOT, 0); cue_icon_thermometer_draw(THERM_X, THERM_Y, 0);
-    gfx_hline(DIV_X, DIV2_Y, ST7796_WIDTH - DIV_X, COLOR_DIM_GREY);
+    gfx_hline(DIV_X, DIV2_Y, PDIV_X - DIV_X, COLOR_DIM_GREY);
     CHECK(memcmp(saved, fb, sizeof fb) == 0, "BABY_NONE -> HOT: screen doesn't match a fresh face draw");
     st.baby = BABY_OK; run_to(300);
 
@@ -205,12 +240,12 @@ int main(void) {
     st.heater_percent = 100; st.heater_failed = false; run_to(now + 100);
     st.heater_failed = true; run_to(now + 100);
     memcpy(saved, fb, sizeof fb);
-    gfx_fill_rect(DIV_X + 1, 0, ST7796_WIDTH - DIV_X - 1, FACE_Y0, 0);
-    heat_indicator_update(CX, 50, 175, 20, 84, 194, 100, true, 0);
+    gfx_fill_rect(DIV_X + 1, 0, PDIV_X - DIV_X - 1, FACE_Y0, 0);
+    heat_indicator_update(CX, 28, 140, 16, 54, 116, 100, true, 0);
     CHECK(memcmp(saved, fb, sizeof fb) == 0, "heater 100%% -> failed: stale pixels above the face");
     st.heater_failed = false; st.heater_percent = 40; run_to(now + 100);
-    int ray = 0; for (int y = 84; y < 194; y++) if (fb[y][CX]) ray++;
-    CHECK(ray > 50, "heater 40%%: centre ray missing (%d px)", ray);
+    int ray = 0; for (int y = 54; y < 116; y++) if (fb[y][CX]) ray++;
+    CHECK(ray > 15, "heater 40%%: centre ray missing (%d px)", ray);
 
     /* ---- 13. text mode: the 21x16 grid of 12x20 cells, centred ---- */
     st.screen_mode = DISPLAY_MODE_TEXT; run_to(now + 100);
@@ -226,13 +261,69 @@ int main(void) {
         if (y > y1) y1 = y;
     }
     int gx = (ST7796_WIDTH - TEXT_COLS * FONT_W) / 2, gy = (ST7796_HEIGHT - TEXT_ROWS * FONT_H) / 2;
-    CHECK(gx == 34 && gy == 80, "text grid origin %d,%d, want 34,80", gx, gy);
+    CHECK(gx == 114 && gy == 0, "text grid origin %d,%d, want 114,0", gx, gy);
     CHECK(x0 >= gx && x1 < gx + TEXT_COLS * FONT_W && x0 < gx + FONT_W && x1 >= gx + (TEXT_COLS - 1) * FONT_W,
           "text row 15 spans x %d..%d, outside cells %d..%d", x0, x1, gx, gx + TEXT_COLS * FONT_W - 1);
     CHECK(y0 >= gy + 15 * FONT_H && y1 < gy + 16 * FONT_H, "text row 15 spans y %d..%d", y0, y1);
     st.screen_mode = DISPLAY_MODE_GRAPHICAL; run_to(now + 100);
 
-    /* ---- 14. nothing was ever blitted (partly) off screen ---- */
+    /* ---- 14. setpoint ---- */
+    st.heater_failed = false;
+    CHECK(setpoint_shows(0, true), "old caller (setpoint 0): want --.-");
+    st.setpoint_x10 = 365; run_to(now + 100);
+    CHECK(setpoint_shows(365, true), "setpoint: want 36.5");
+    st.setpoint_x10 = 95; run_to(now + 100);
+    CHECK(setpoint_shows(95, true), "setpoint: want 9.5");
+    int lead = 0;
+    for (int y = 52; y < 52 + 60; y++) for (int x = 0; x < 38; x++) if (fb[y][sp_x0() + x]) lead++;
+    CHECK(lead == 0, "setpoint 9.5: leading cell not blank (%d px)", lead);
+    st.setpoint_x10 = 1234; run_to(now + 100);
+    CHECK(setpoint_shows(999, true), "setpoint 123.4: want capped 99.9");
+    st.setpoint_x10 = 370; run_to(now + 100);
+    watch_setpoint(now + 3000, 370, &sh, &bl);
+    CHECK(sh > 50 && bl == 0, "setpoint steady: shown=%d blank=%d", sh, bl);
+    st.setpoint_editing = true;
+    watch_setpoint(now + 3000, 370, &sh, &bl);
+    CHECK(sh > 50 && bl > 50, "setpoint editing: shown=%d blank=%d (want blinking)", sh, bl);
+    st.setpoint_x10 = 375;                /* change while editing: new value, still blinking */
+    watch_setpoint(now + 3000, 375, &sh, &bl);
+    CHECK(sh > 50 && bl > 50, "setpoint edited to 37.5: shown=%d blank=%d", sh, bl);
+    st.setpoint_editing = false; run_to(now + 20);
+    CHECK(setpoint_shows(375, true), "editing done: want 37.5 shown at once");
+    int unit = 0;
+    for (int y = 0; y < ST7796_HEIGHT; y++) for (int x = sp_x0() + 3 * 38 + 16; x < ST7796_WIDTH; x++)
+        if (y >= 52 && y < 112 && fb[y][x]) unit++;
+    CHECK(unit > 20, "setpoint: the unit (deg C) is missing");
+
+    /* ---- 15. heater percent + bargraph ---- */
+    static const struct { uint8_t pct; int lit; } bars[] = {
+        { 0, 0 }, { 1, 1 }, { 5, 1 }, { 10, 1 }, { 11, 2 }, { 70, 7 }, { 99, 10 }, { 100, 10 }, { 150, 10 },
+    };
+    for (unsigned k = 0; k < sizeof bars / sizeof *bars; k++) {
+        st.heater_percent = bars[k].pct; run_to(now + 50);
+        CHECK(panel_lit_segments(bars[k].pct) == bars[k].lit, "%u%%: lit_segments %d, want %d",
+              bars[k].pct, panel_lit_segments(bars[k].pct), bars[k].lit);
+        uint16_t on = heat_color_for_percent(bars[k].pct > 100 ? 100 : bars[k].pct);
+        for (int i = 0; i < 10; i++) {
+            uint16_t c = fb[SEG_CY][SEG_X(i) + 8], edge = fb[240][SEG_X(i)];
+            if (i < bars[k].lit) CHECK(c == on, "%u%%: segment %d not lit", bars[k].pct, i);
+            else CHECK(c == 0 && edge == COLOR_DIM_GREY, "%u%%: segment %d not an unlit outline", bars[k].pct, i);
+        }
+        CHECK(panel_heater_matches(bars[k].pct, false), "%u%%: panel readout/bar differs from a fresh draw", bars[k].pct);
+    }
+    st.heater_percent = 70; st.heater_failed = true; run_to(now + 50);
+    CHECK(panel_heater_matches(70, true), "heater failed: panel differs from a fresh failed draw");
+    for (int i = 0; i < 10; i++) CHECK(fb[SEG_CY][SEG_X(i) + 8] == 0, "heater failed: segment %d lit", i);
+    st.heater_failed = false; run_to(now + 50);
+    CHECK(fb[SEG_CY][SEG_X(6) + 8] == heat_color_for_percent(70), "failed -> ok: bar not back");
+
+    /* ---- 16. the panel stays right of its divider, the left UI left of it ---- */
+    for (int y = 0; y < ST7796_HEIGHT; y++)
+        if (fb[y][PDIV_X] != COLOR_DIM_GREY) { CHECK(0, "panel divider broken at y=%d", y); break; }
+    CHECK(fb[DIV2_Y][PDIV_X - 1] == COLOR_DIM_GREY && fb[DIV2_Y][PDIV_X + 2] != COLOR_DIM_GREY,
+          "horizontal divider should end at the panel divider");
+
+    /* ---- 17. nothing was ever blitted (partly) off screen ---- */
     CHECK(offscreen_blits == 0, "%d bitmap blits fell (partly) off the 320x480 screen", offscreen_blits);
 
     printf(fails ? "%d FAILED\n" : "all passed\n", fails);

@@ -36,4 +36,8 @@ void heat_indicator_update(int16_t elem_cx, int16_t elem_y, int16_t elem_w, int1
                             int16_t rays_top_y, int16_t rays_bot_y,
                             uint8_t percent, bool heater_failed, uint16_t bg);
 
+/* The element's colour for `percent` (the palette above). Also used by
+ * the landscape panel's bargraph (panel.c), so both read the same. */
+uint16_t heat_color_for_percent(uint8_t percent);
+
 #endif /* HEAT_INDICATOR_H */

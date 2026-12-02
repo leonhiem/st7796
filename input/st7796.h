@@ -10,9 +10,10 @@
  *   CS, DC, RST, LED are software-controlled GPIOs
  *   (module header names: CS1, DC, RES, BLK; CS2 = touch CS, tied high)
  *
- * Display: 320x480 portrait
- *   x: 0..319 (width)
- *   y: 0..479 (height)
+ * Display: 480x320 landscape (this is the `landscape` branch; portrait
+ * is the tag `portrait-base`)
+ *   x: 0..479 (width)
+ *   y: 0..319 (height)
  *
  * Color format: RGB565
  */
@@ -33,17 +34,19 @@
 #define ST7796_RST_PIN      21
 #define ST7796_LED_PIN      20
 
-/* ---- display geometry (portrait) ---- */
-#define ST7796_WIDTH        320
-#define ST7796_HEIGHT       480
+/* ---- display geometry (landscape) ---- */
+#define ST7796_WIDTH        480
+#define ST7796_HEIGHT       320
 
 /* ---- panel options: change these if the picture is wrong ----
- * MADCTL: 0x48 = MX | BGR, portrait (checked on the ZJY400S110TTG01
- *         panel 2026-12-02: orientation and colours right). Upside down: 0x88 (MY | BGR). Red and blue swapped: clear bit 3 (0x40 / 0x80).
+ * MADCTL: 0x28 = MV | BGR, landscape: portrait (0x48 = MX | BGR, checked
+ *         on the ZJY400S110TTG01 panel 2026-12-02) a quarter turn on.
+ *         The other landscape, rotated 180 degrees: 0xE8
+ *         (MY | MX | MV | BGR). Red and blue swapped: clear bit 3.
  * INVERT: 1 if black shows as white (some panel batches are wired
  *         inverted and need INVON). */
 #ifndef ST7796_MADCTL
-#define ST7796_MADCTL       0x48
+#define ST7796_MADCTL       0x28
 #endif
 #ifndef ST7796_INVERT
 #define ST7796_INVERT       0

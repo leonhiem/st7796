@@ -27,6 +27,8 @@ add_executable(warmer_display_demo
     apgar_timer.c
     digit_bitmaps.h
     text_console.c
+    panel.c
+    panel_bitmaps.h
     font_bitmaps.h
     cue_icons.c
     cue_icon_bitmaps.h

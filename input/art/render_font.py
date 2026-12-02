@@ -41,7 +41,8 @@ import os
 
 # The BDF glyphs are 6x10; each pixel is baked as a SCALE x SCALE block
 # (nearest neighbour, no smoothing - the point of a hand-drawn bitmap
-# font) so the 21x16 grid is readable on the 320x480 ST7796.
+# font) so the 21x16 grid is readable on the 480x320 ST7796 (it fills
+# the height exactly).
 SRC_W, SRC_H = 6, 10
 SCALE = 2
 FONT_W, FONT_H = SRC_W * SCALE, SRC_H * SCALE

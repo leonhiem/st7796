@@ -27,9 +27,9 @@ import os
 import cairo
 from PIL import Image
 
-# ST7735 sizes (10x16, colon 6) x2.5 for the 320x480 ST7796 layout
-DIGIT_W, DIGIT_H = 25, 40
-COLON_W = 15
+# ST7735 sizes (10x16, colon 6) x2 for the 480x320 ST7796 landscape layout
+DIGIT_W, DIGIT_H = 20, 32
+COLON_W = 12
 SS = 8
 
 FONT = "DejaVu Sans Mono"

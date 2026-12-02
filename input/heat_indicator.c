@@ -10,12 +10,12 @@
 
 #define N_RAYS       5
 #define RAY_SEGS     12
-/* stroke sizes: the ST7735 ones x2.5, like the rest of the layout */
-#define RAY_AMP      5.5f
-#define RAY_THICK    5      /* ray stroke thickness, px */
-#define LEAD_THICK   3      /* wire lead thickness, px */
+/* stroke sizes: the ST7735 ones x2, like the rest of the layout */
+#define RAY_AMP      4.4f
+#define RAY_THICK    4      /* ray stroke thickness, px */
+#define LEAD_THICK   2      /* wire lead thickness, px */
 #define OUTLINE      2      /* body outline width, px */
-#define CLEAR_PAD    10     /* > RAY_AMP + RAY_THICK / 2 */
+#define CLEAR_PAD    8      /* > RAY_AMP + RAY_THICK / 2 */
 #define TWO_PI       6.28318530718f
 
 /* 6-stop palette across heater percent, per direction: grey (idle, same
@@ -33,7 +33,7 @@ static const heat_stop_t STOPS[] = {
 };
 #define N_STOPS (sizeof(STOPS) / sizeof(STOPS[0]))
 
-static uint16_t heat_color_for_percent(uint8_t percent) {
+uint16_t heat_color_for_percent(uint8_t percent) {
     if (percent > 100) percent = 100;
     for (int i = 0; i < (int)N_STOPS - 1; i++) {
         const heat_stop_t *a = &STOPS[i];
