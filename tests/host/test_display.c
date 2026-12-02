@@ -27,7 +27,8 @@
 #define FONT_H  20
 extern uint16_t fb[ST7796_HEIGHT][ST7796_WIDTH];
 extern int offscreen_blits;
-extern const uint16_t icon_auto_on[ICON_W * ICON_H], icon_man_on[ICON_W * ICON_H];
+#define MODE_W 62                     /* the mode words' cell (icon_bitmaps.h) */
+extern const uint16_t icon_auto_on[MODE_W * ICON_H], icon_manual_on[MODE_W * ICON_H];
 
 /* layout, as in display.c */
 #define CX       158                  /* content centre x */
@@ -41,7 +42,7 @@ extern const uint16_t icon_auto_on[ICON_W * ICON_H], icon_man_on[ICON_W * ICON_H
 #define THERM_X  210
 #define THERM_Y  180
 #define THERM_SZ 40
-#define MODE_X   4                    /* icon slot 3: x = 4, y = 3 * 80 + 12 */
+#define MODE_X   1                    /* icon slot 3: x = 1, y = 3 * 80 + 12 */
 #define MODE_Y   252
 static const panel_box_t PANEL = { PDIV_X + 1, 0, ST7796_WIDTH - PDIV_X - 1, ST7796_HEIGHT };
 /* bargraph segments, as panel.c: 10 x 17px with 2px gaps, centred, y 240..291 */
@@ -74,15 +75,15 @@ static int timer_has_yellow(void) {   /* the top-left pixel of a _hi glyph is th
 }
 
 static int mode_slot_is(const uint16_t *bmp) {
-    for (int y = 0; y < ICON_H; y++) for (int x = 0; x < ICON_W; x++)
-        if (fb[MODE_Y + y][MODE_X + x] != bmp[y * ICON_W + x]) return 0;
+    for (int y = 0; y < ICON_H; y++) for (int x = 0; x < MODE_W; x++)
+        if (fb[MODE_Y + y][MODE_X + x] != bmp[y * MODE_W + x]) return 0;
     return 1;
 }
 /* count pixels in the mode slot: near-white vs coloured (any pixel whose
  * R, G and B differ noticeably - anti-aliased white text is grey) */
 static void mode_slot_colours(int *white, int *coloured) {
     *white = *coloured = 0;
-    for (int y = 0; y < ICON_H; y++) for (int x = 0; x < ICON_W; x++) {
+    for (int y = 0; y < ICON_H; y++) for (int x = 0; x < MODE_W; x++) {
         uint16_t c = fb[MODE_Y + y][MODE_X + x];
         int r = (c >> 11) << 3, g = ((c >> 5) & 0x3F) << 2, b = (c & 0x1F) << 3;
         if (r > 200 && g > 200 && b > 200) (*white)++;
@@ -227,12 +228,29 @@ int main(void) {
     CHECK(mode_slot_is(icon_auto_on) && wh > 20 && orr == 0, "AUTO: bitmap=%d white=%d coloured=%d", mode_slot_is(icon_auto_on), wh, orr);
     st.mode = MODE_MANUAL; run_to(now + 100);
     mode_slot_colours(&wh, &orr);
-    CHECK(mode_slot_is(icon_man_on) && wh > 20 && orr == 0, "MAN: bitmap=%d white=%d coloured=%d", mode_slot_is(icon_man_on), wh, orr);
+    CHECK(mode_slot_is(icon_manual_on) && wh > 20 && orr == 0, "MANUAL: bitmap=%d white=%d coloured=%d", mode_slot_is(icon_manual_on), wh, orr);
+    /* "MANUAL" in full: ink across most of the cell, and the same letter
+     * height as "AUTO" (both fitted to MANUAL) */
+    int mx0 = 99, mx1 = -1, my0 = 99, my1 = -1;
+    for (int y = 0; y < ICON_H; y++) for (int x = 0; x < MODE_W; x++) if (fb[MODE_Y + y][MODE_X + x] > 0x8410) {
+        if (x < mx0) mx0 = x;
+        if (x > mx1) mx1 = x;
+        if (y < my0) my0 = y;
+        if (y > my1) my1 = y;
+    }
+    CHECK(mx1 - mx0 >= 54 && MODE_X + mx1 < DIV_X, "MANUAL: ink x %d..%d, want >= 55 wide, left of the divider", mx0, mx1);
+    int man_h = my1 - my0;
     st.mode = MODE_AUTO; run_to(now + 100);
-    CHECK(mode_slot_is(icon_auto_on), "MAN -> AUTO: slot not redrawn");
+    CHECK(mode_slot_is(icon_auto_on), "MANUAL -> AUTO: slot not redrawn");
+    my0 = 99; my1 = -1;
+    for (int y = 0; y < ICON_H; y++) for (int x = 0; x < MODE_W; x++) if (fb[MODE_Y + y][MODE_X + x] > 0x8410) {
+        if (y < my0) my0 = y;
+        if (y > my1) my1 = y;
+    }
+    CHECK(my1 - my0 == man_h, "AUTO letters %d px tall, MANUAL %d: want the same", my1 - my0, man_h);
     st.mode = MODE_MANUAL; st.screen_mode = DISPLAY_MODE_TEXT; run_to(now + 100);
     st.screen_mode = DISPLAY_MODE_GRAPHICAL; run_to(now + 100);
-    CHECK(mode_slot_is(icon_man_on), "MAN after text mode: slot wrong");
+    CHECK(mode_slot_is(icon_manual_on), "MANUAL after text mode: slot wrong");
 
     /* ---- 12. heater: 100 % then failed (rays off) leaves exactly a
      * fresh failed drawing - no stale ray pixels - and touches nothing

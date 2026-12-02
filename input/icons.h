@@ -24,7 +24,9 @@ typedef enum {
     ICON_ON    = 1,
 } icon_state_t;
 
-/* Each icon clears its 56x56 box to `bg` first */
+/* Each icon clears its 56x56 box to `bg` first. The two mode words
+ * ("AUTO" / "MANUAL") are wider: a MODE_W x MODE_H box (62x56, see
+ * icon_bitmaps.h), so "MANUAL" fits at the same letter size as "AUTO". */
 void icon_mode_auto   (int16_t x, int16_t y, icon_state_t s, uint16_t bg);
 void icon_mode_manual (int16_t x, int16_t y, icon_state_t s, uint16_t bg);
 void icon_sensor      (int16_t x, int16_t y, icon_state_t s, uint16_t bg);

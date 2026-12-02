@@ -26,6 +26,14 @@ bar when the heater failed.
 
 `TEXT_COLS`/`TEXT_ROWS` stay 21x16.
 
+## Mode word: "MANUAL" in full (2026-12-02)
+
+The mode slot shows **"MANUAL"** instead of "MAN". No API change: `mode`
+is still `MODE_AUTO` / `MODE_MANUAL`. The words have their own cell,
+62x56 (`MODE_W` x `MODE_H` in `icon_bitmaps.h`), wider than the other
+icons, and the same letter size, so "AUTO" is a bit smaller than
+before. `icon_man_*` became `icon_manual_*`.
+
 ## Wiring: unchanged
 
 Same pins as the ST7735 (spi0, SCK 22, MOSI 23, CS 25, DC 24, RST 21,
@@ -69,7 +77,8 @@ to 3.3 V.
   checks at the landscape coordinates, plus: the setpoint (36.5, `--.-`
   for 0 and for a caller that doesn't set it, ` 9.5` without leading
   zero, the 99.9 cap, the editing blink, a change while editing, steady
-  again after); the bargraph (lit segments and their colour for 0, 1,
+  again after); "MANUAL" (its bitmap, white, wide, left of the
+  divider, the same letter height as "AUTO"); the bargraph (lit segments and their colour for 0, 1,
   5, 10, 11, 70, 99, 100 and 150 %, the failed state and back); the
   panel staying right of its divider; and no bitmap off screen.
 - **Not yet checked on the real panel.**

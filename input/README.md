@@ -156,12 +156,16 @@ divider, the setpoint and heater panel. See the top comment in
 all of it with a plain character grid - see "Text mode" below.
 
 The bottom slot of the icon column shows the mode as a word: "AUTO"
-or "MAN", both in white (`warmer_display_state_t.mode`). Until
-2026-12-01 it was a gear and a hand, which users didn't like. "MANUAL"
-in full doesn't fit the slot at a readable size, so it's
-abbreviated, as on most controllers. MAN was orange for a day, to
-stand out as the mode where staff check the baby themselves; users
-wanted it white like AUTO (2026-12-02). The
+or "MANUAL", both in white (`warmer_display_state_t.mode`). Until
+2026-12-01 it was a gear and a hand, which users didn't like. On the
+ST7735 and in portrait it is "MAN": "MANUAL" didn't fit the slot at a
+readable size. In landscape users wanted "MANUAL" in full
+(2026-12-02), so the two words get a wider cell than the other icons,
+62x56: the whole icon column, x 1..62, left of the divider at 66. Both
+words have the same letter size, fitted to "MANUAL" (users chose that
+over keeping "AUTO" bigger), so "AUTO" is smaller than in portrait.
+MAN was orange for a day, to stand out as the mode where staff check
+the baby themselves; users wanted it white like AUTO (2026-12-02). The
 font is DejaVu Sans Mono Bold, the APGAR digits' font. See
 `art/render_icons.py`, `icon_text()`.
 
@@ -376,7 +380,7 @@ The 3 baby-face emoji (`face_bitmaps.h`) are from
 fetched from `openmoji_src/`, License: CC BY-SA 4.0. The FAIL, ALARM
 and SENSOR icons (`icon_bitmaps.h`) and the 2 cue icons
 (`cue_icon_bitmaps.h`) are original artwork rendered for this project.
-The MODE icon's words "AUTO"/"MAN" (also `icon_bitmaps.h`), the
+The MODE icon's words "AUTO"/"MANUAL" (also `icon_bitmaps.h`), the
 APGAR timer digits (`digit_bitmaps.h`) and the panel's digits and
 labels (`panel_bitmaps.h`) are rendered from the system
 font DejaVu Sans Mono Bold (Bitstream Vera-derived license, permissive,

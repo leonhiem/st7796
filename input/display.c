@@ -33,11 +33,13 @@
 #define ICON_OFFSET_Y         12      /* (80 - ICON_H) / 2: centred in slot */
 
 /* Order per direction: FAIL, ALARM, SENSOR, MODE (top to bottom; MODE
- * shows the word "AUTO" or "MAN", in white) */
+ * shows the word "AUTO" or "MANUAL", in white) */
 #define ICON_SLOT_WARNING     0
 #define ICON_SLOT_ALARM       1
 #define ICON_SLOT_SENSOR      2
 #define ICON_SLOT_MODE        3
+#define MODE_WORD_X           1       /* "AUTO"/"MANUAL" is 62 wide: x 1..62,
+                                       * left of the divider at 66 */
 
 #define DIVIDER_X             66      /* grey vertical line, icons | content */
 #define PANEL_DIVIDER_X       256     /* grey vertical line, content | panel */
@@ -144,7 +146,7 @@ static int16_t slot_y(int slot_index) {
 
 /* draw mode icon based on state */
 static void render_mode_icon(const warmer_display_state_t *s) {
-    int16_t x = ICON_COL_X + ICON_OFFSET_X;
+    int16_t x = MODE_WORD_X;
     int16_t y = slot_y(ICON_SLOT_MODE);
     if (s->mode == MODE_AUTO) {
         icon_mode_auto(x, y, ICON_ON, BG_COLOR);

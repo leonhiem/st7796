@@ -2,8 +2,9 @@
  * icons.c - Status row icons, rendered from pre-baked bitmaps.
  *
  * Redesigned per feedback: mode icons must be unambiguous at a glance
- * (first gear vs. hand; since 2026-12-01 the words "AUTO" in white /
- * "MAN", both white, which users preferred over symbols), the sensor icon should stay
+ * (first gear vs. hand; since 2026-12-01 the words "AUTO" / "MAN",
+ * both white, which users preferred over symbols; in landscape "MANUAL"
+ * in full, 2026-12-02), the sensor icon should stay
  * quiet normally and light up (blinking, in code - see display.c) on a
  * problem, the warning icon is a standard hazard triangle, and the alarm
  * icon needed to actually read as a bell (previous version was a
@@ -27,14 +28,15 @@ static void blit_icon(int16_t x, int16_t y, icon_state_t s,
     st7796_draw_bitmap(x, y, ICON_W, ICON_H, (s == ICON_OFF) ? off : on);
 }
 
+/* the mode words have their own, wider cell (MODE_W x MODE_H) */
 void icon_mode_auto(int16_t x, int16_t y, icon_state_t s, uint16_t bg) {
     (void)bg;
-    blit_icon(x, y, s, icon_auto_on, icon_auto_off);
+    st7796_draw_bitmap(x, y, MODE_W, MODE_H, (s == ICON_OFF) ? icon_auto_off : icon_auto_on);
 }
 
 void icon_mode_manual(int16_t x, int16_t y, icon_state_t s, uint16_t bg) {
     (void)bg;
-    blit_icon(x, y, s, icon_man_on, icon_man_off);
+    st7796_draw_bitmap(x, y, MODE_W, MODE_H, (s == ICON_OFF) ? icon_manual_off : icon_manual_on);
 }
 
 void icon_sensor(int16_t x, int16_t y, icon_state_t s, uint16_t bg) {
