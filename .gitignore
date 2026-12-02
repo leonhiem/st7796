@@ -1,0 +1,15 @@
+# Build artifacts
+build/
+
+# Regenerable art previews (rerun input/art/render_*.py to recreate)
+input/art/out/
+__pycache__/
+
+# Editor backups/swap files
+*~
+.*.swp
+.*.un~
+
+# Claude Code local (machine-specific) settings
+.claude/settings.local.json
+tests/host/test_display

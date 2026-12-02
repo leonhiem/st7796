@@ -1,0 +1,54 @@
+# Baby-warmer display on a 4.0" ST7796 (RP2040)
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
+The baby-warmer TFT display from [`../st7735`](../st7735), moved to a
+bigger panel: the **ZJY400S110TTG01-ST7796**, 4.0", 320x480, ST7796S
+controller over SPI. The module also has a touch screen, which is not
+used.
+
+Everything is in [`input/`](input/README.md): the driver
+(`st7796.c/h`), the display state machine (`display.c/h`, the same API
+as the st7735 version), the artwork re-rendered for the bigger screen,
+and a demo `main.c`. `tests/host/` runs the display code on a PC against
+a framebuffer.
+
+## Orientation
+
+**Portrait**: 320 pixels wide, 480 tall (`ST7796_MADCTL` = `0x48` in
+`input/st7796.h`). Checked on the real panel (2026-12-02): colours and
+orientation are right. This version is the base, tagged
+`portrait-base`; a landscape layout would be a variant of it.
+
+## Wiring
+
+The same GPIOs as the ST7735 board. Module pins as printed on the
+display's header (GND VCC CLK MOS RES DC BLK MIS CS1 CS2 PEN):
+
+| Module pin | RP2040        | Function |
+|-----------:|:--------------|:---------|
+| GND        | GND           | ground |
+| VCC        | 3.3 V         | supply (logic + backlight) |
+| CLK        | GPIO 22       | spi0 SCK |
+| MOS        | GPIO 23       | spi0 TX (MOSI) |
+| RES        | GPIO 21       | reset |
+| DC         | GPIO 24       | data/command (a.k.a. A0) |
+| BLK        | GPIO 20       | backlight, high = on |
+| MIS        | not connected | MISO; nothing is read back |
+| CS1        | GPIO 25       | LCD chip select |
+| CS2        | 3.3 V         | touch chip select, tied high (touch unused) |
+| PEN        | not connected | touch interrupt |
+
+BLK drives an NPN transistor (J3Y, S8050) on the module through 1 kΩ,
+so the GPIO only supplies about 2.6 mA. The transistor switches the
+backlight LEDs through 10 Ω. At 3.3 V that is roughly 10-30 mA for the
+backlight, and a few tens of mA for the whole module. Because the
+backlight is transistor-switched, GPIO 20 could dim it with PWM later.
+
+Build, test and details: see [`input/README.md`](input/README.md).
+
+## License
+
+The code is licensed under the [MIT License](LICENSE). The bundled
+artwork keeps its own licenses, see "Artwork attribution" in
+[`input/README.md`](input/README.md).
