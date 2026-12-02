@@ -3,22 +3,39 @@
  * setpoint and the heater-power bargraph (see display.h for where it
  * sits, and art/render_panel.py for the glyphs).
  *
- *   SET                    caption
- *   36.5 °C                setpoint, big; "--.-" when there is none;
- *                          blinks while it's being adjusted
- *   ------------------     dim divider
  *   HEATER                 caption
  *   70%                    heater output; "--%" when the heater failed
  *   [■■■■■■■□□□]           10 segments, lit = ceil(percent / 10), filled
  *                          in the heater element's colour for that
  *                          percent (heat_indicator.c); unlit ones are a
  *                          dim outline; all unlit when failed
+ *   ------------------     dim divider
+ *   SET                    caption
+ *   36.5 °C                setpoint, big; "--.-" when there is none;
+ *                          blinks while it's being adjusted
+ *
+ * Heater on top, setpoint below (swapped 2026-12-02; the first version
+ * had the setpoint on top, see docs/screenshots/).
  */
 #ifndef PANEL_H
 #define PANEL_H
 
 #include <stdint.h>
 #include <stdbool.h>
+
+/* Vertical layout, from the top of the box (box height 320); x is
+ * centred on x0 + w / 2. Here rather than in panel.c so the host test
+ * uses the same numbers. */
+#define PANEL_HEATER_LABEL_Y  30
+#define PANEL_PC_Y            58     /* percent row, PC_H = 32 tall */
+#define PANEL_BAR_Y           102    /* bargraph, 52 tall: to 153 */
+#define PANEL_BAR_H           52
+#define PANEL_N_SEG           10
+#define PANEL_SEG_W           17
+#define PANEL_SEG_GAP         2
+#define PANEL_DIVIDER_Y       172
+#define PANEL_SET_LABEL_Y     192
+#define PANEL_SP_Y            222    /* setpoint row, SP_H = 60 tall: to 281 */
 
 /* The panel's box; everything is centred on x0 + w / 2. */
 typedef struct {

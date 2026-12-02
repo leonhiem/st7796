@@ -26,6 +26,11 @@ bar when the heater failed.
 
 `TEXT_COLS`/`TEXT_ROWS` stay 21x16.
 
+## Panel order (2026-12-02)
+
+Heater power (percent + bargraph) on top, the setpoint below it - the
+first version had them the other way round. Layout only, no API change.
+
 ## Mode word: "MANUAL" in full (2026-12-02)
 
 The mode slot shows **"MANUAL"** instead of "MAN". No API change: `mode`

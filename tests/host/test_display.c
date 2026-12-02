@@ -45,9 +45,10 @@ extern const uint16_t icon_auto_on[MODE_W * ICON_H], icon_manual_on[MODE_W * ICO
 #define MODE_X   1                    /* icon slot 3: x = 1, y = 3 * 80 + 12 */
 #define MODE_Y   252
 static const panel_box_t PANEL = { PDIV_X + 1, 0, ST7796_WIDTH - PDIV_X - 1, ST7796_HEIGHT };
-/* bargraph segments, as panel.c: 10 x 17px with 2px gaps, centred, y 240..291 */
-#define SEG_X(i) (PANEL.x0 + PANEL.w / 2 - (10 * 17 + 9 * 2) / 2 + (i) * 19)
-#define SEG_CY   (240 + 26)
+/* bargraph segments, as panel.c: 10 x 17px with 2px gaps, centred */
+#define SEG_X(i) (PANEL.x0 + PANEL.w / 2 - (PANEL_N_SEG * PANEL_SEG_W + (PANEL_N_SEG - 1) * PANEL_SEG_GAP) / 2 \
+                  + (i) * (PANEL_SEG_W + PANEL_SEG_GAP))
+#define SEG_CY   (PANEL_BAR_Y + PANEL_BAR_H / 2)
 
 #define TX (CX - (DIGIT_W*4+COLON_W)/2)
 #define TY 284
@@ -293,7 +294,7 @@ int main(void) {
     st.setpoint_x10 = 95; run_to(now + 100);
     CHECK(setpoint_shows(95, true), "setpoint: want 9.5");
     int lead = 0;
-    for (int y = 52; y < 52 + 60; y++) for (int x = 0; x < 38; x++) if (fb[y][sp_x0() + x]) lead++;
+    for (int y = PANEL_SP_Y; y < PANEL_SP_Y + 60; y++) for (int x = 0; x < 38; x++) if (fb[y][sp_x0() + x]) lead++;
     CHECK(lead == 0, "setpoint 9.5: leading cell not blank (%d px)", lead);
     st.setpoint_x10 = 1234; run_to(now + 100);
     CHECK(setpoint_shows(999, true), "setpoint 123.4: want capped 99.9");
@@ -310,7 +311,7 @@ int main(void) {
     CHECK(setpoint_shows(375, true), "editing done: want 37.5 shown at once");
     int unit = 0;
     for (int y = 0; y < ST7796_HEIGHT; y++) for (int x = sp_x0() + 3 * 38 + 16; x < ST7796_WIDTH; x++)
-        if (y >= 52 && y < 112 && fb[y][x]) unit++;
+        if (y >= PANEL_SP_Y && y < PANEL_SP_Y + 60 && fb[y][x]) unit++;
     CHECK(unit > 20, "setpoint: the unit (deg C) is missing");
 
     /* ---- 15. heater percent + bargraph ---- */
@@ -323,7 +324,7 @@ int main(void) {
               bars[k].pct, panel_lit_segments(bars[k].pct), bars[k].lit);
         uint16_t on = heat_color_for_percent(bars[k].pct > 100 ? 100 : bars[k].pct);
         for (int i = 0; i < 10; i++) {
-            uint16_t c = fb[SEG_CY][SEG_X(i) + 8], edge = fb[240][SEG_X(i)];
+            uint16_t c = fb[SEG_CY][SEG_X(i) + 8], edge = fb[PANEL_BAR_Y][SEG_X(i)];
             if (i < bars[k].lit) CHECK(c == on, "%u%%: segment %d not lit", bars[k].pct, i);
             else CHECK(c == 0 && edge == COLOR_DIM_GREY, "%u%%: segment %d not an unlit outline", bars[k].pct, i);
         }
@@ -341,7 +342,22 @@ int main(void) {
     CHECK(fb[DIV2_Y][PDIV_X - 1] == COLOR_DIM_GREY && fb[DIV2_Y][PDIV_X + 2] != COLOR_DIM_GREY,
           "horizontal divider should end at the panel divider");
 
-    /* ---- 17. nothing was ever blitted (partly) off screen ---- */
+    /* ---- 17. order in the panel: heater on top, then the divider, then
+     * the setpoint (swapped 2026-12-02) ---- */
+    CHECK(PANEL_BAR_Y + PANEL_BAR_H < PANEL_DIVIDER_Y && PANEL_DIVIDER_Y < PANEL_SET_LABEL_Y &&
+          PANEL_SP_Y + 60 <= ST7796_HEIGHT, "panel rows out of order or off screen");
+    CHECK(fb[PANEL_DIVIDER_Y][PANEL.x0 + 5] == COLOR_DIM_GREY, "panel divider missing at y=%d", PANEL_DIVIDER_Y);
+    int heater_ink = 0, sp_ink = 0;
+    for (int y = 0; y < PANEL_DIVIDER_Y; y++) for (int x = PANEL.x0; x < ST7796_WIDTH; x++) if (fb[y][x]) heater_ink++;
+    for (int y = PANEL_DIVIDER_Y + 1; y < ST7796_HEIGHT; y++) for (int x = PANEL.x0; x < ST7796_WIDTH; x++) if (fb[y][x]) sp_ink++;
+    st.heater_percent = 0; st.setpoint_x10 = 0; run_to(now + 50);
+    int heater_ink0 = 0, sp_ink0 = 0;
+    for (int y = 0; y < PANEL_DIVIDER_Y; y++) for (int x = PANEL.x0; x < ST7796_WIDTH; x++) if (fb[y][x]) heater_ink0++;
+    for (int y = PANEL_DIVIDER_Y + 1; y < ST7796_HEIGHT; y++) for (int x = PANEL.x0; x < ST7796_WIDTH; x++) if (fb[y][x]) sp_ink0++;
+    CHECK(heater_ink != heater_ink0, "heater change didn't show above the panel divider");
+    CHECK(sp_ink != sp_ink0, "setpoint change didn't show below the panel divider");
+
+    /* ---- 18. nothing was ever blitted (partly) off screen ---- */
     CHECK(offscreen_blits == 0, "%d bitmap blits fell (partly) off the 320x480 screen", offscreen_blits);
 
     printf(fails ? "%d FAILED\n" : "all passed\n", fails);

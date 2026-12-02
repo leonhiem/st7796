@@ -7,17 +7,17 @@
 #include "heat_indicator.h"
 #include "panel_bitmaps.h"
 
-/* vertical layout inside the box, from its top (box height 320) */
-#define SET_LABEL_Y      22
-#define SP_Y             52                  /* setpoint row, SP_H = 60 tall */
-#define DIVIDER_Y        140
-#define HEATER_LABEL_Y   162
-#define PC_Y             192                 /* percent row, PC_H = 32 tall */
-#define BAR_Y            240
-#define BAR_H            52
-#define N_SEG            10
-#define SEG_W            17
-#define SEG_GAP          2
+/* vertical layout: PANEL_* in panel.h */
+#define HEATER_LABEL_Y   PANEL_HEATER_LABEL_Y
+#define PC_Y             PANEL_PC_Y
+#define BAR_Y            PANEL_BAR_Y
+#define BAR_H            PANEL_BAR_H
+#define DIVIDER_Y        PANEL_DIVIDER_Y
+#define SET_LABEL_Y      PANEL_SET_LABEL_Y
+#define SP_Y             PANEL_SP_Y
+#define N_SEG            PANEL_N_SEG
+#define SEG_W            PANEL_SEG_W
+#define SEG_GAP          PANEL_SEG_GAP
 #define BAR_W            (N_SEG * SEG_W + (N_SEG - 1) * SEG_GAP)
 #define SEG_OFF_COLOR    COLOR_DIM_GREY      /* unlit segment outline: as the
                                               * dividers. Outline, not fill: at
