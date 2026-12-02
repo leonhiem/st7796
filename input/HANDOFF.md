@@ -26,6 +26,44 @@ bar when the heater failed.
 
 `TEXT_COLS`/`TEXT_ROWS` stay 21x16.
 
+## On the babywarmer side: `/dev/tft/*` for the new fields
+
+The display only gets what `apps/babywarmer/dev/tft.cpp` puts in the
+struct, so the two new fields need two new devices there, filled by
+`prog/tftwire` like the others. A proposal, following the existing ones
+(the names are the babywarmer side's to choose):
+
+| Device | Field | Write | tftwire fills it from |
+|---|---|---|---|
+| `/dev/tft/setpoint` | `setpoint_x10` | `36.5` (as `/dev/setpoint` prints it, `%.1f`); `none` or `0` = no setpoint (`--.-`). Store `lroundf(v * 10)`. | `/dev/setpoint`, every pass |
+| `/dev/tft/setpointedit` | `setpoint_editing` | `on` / `off` (`bool_write`, like `apgar`) | see below |
+
+Where "editing" comes from: `/dev/setpoint` already has an `editing`
+flag of its own (a session of UP/DOWN presses, settled `EDIT_SETTLE_MS`,
+5 s, after the last change), but it isn't exposed. Two ways:
+
+- `/dev/setpoint/editing` (read-only, `on`/`off`) next to
+  `/dev/setpoint/raised`, and tftwire copies it. In manual mode
+  `adjust` moves `/dev/percent` instead, which would need the same.
+- Or tftwire works it out itself: `on` for a few seconds after the
+  value it copies (`/dev/setpoint` in auto, the power in manual)
+  changes. No change to `setpoint.cpp` needed.
+
+Nothing else changes for tftwire: in manual mode the SET row shows
+`heater_percent`, which `/dev/tft/heater` (from `/dev/heater`) already
+fills, and `setpoint_x10` is ignored there. One thing to check: if
+`/dev/heater` can differ from `/dev/percent` in manual mode (a limit, a
+ramp), the big number shows the heater's actual output, not the value
+staff set. If that's wrong, say so: it would need a field of its own.
+
+Two more edits in `dev/tft.cpp`, for the rename (they stop it
+compiling otherwise):
+
+- `#include "tft/st7735.h"` becomes `#include "tft/st7796.h"`, and the
+  `static_assert` pin check uses `ST7796_SCK_PIN` etc. The pins are
+  the same, so `board.h`'s `PIN_TFT_*` don't change.
+- Its comments say "ST7735"; the 12 devices become 14.
+
 ## Manual mode: heater power instead of the setpoint (2026-12-02)
 
 In manual mode the setpoint isn't relevant, so it isn't shown: the SET
@@ -60,7 +98,8 @@ to 3.3 V.
 - `st7735.c/h` became **`st7796.c/h`**, and the functions and macros
   were renamed with them (`st7796_fill_rect()`, `ST7796_WIDTH`, ...).
   plan2040's `CMakeLists.txt` has to list `st7796.c` instead of
-  `st7735.c`.
+  `st7735.c`, and `dev/tft.cpp` includes `tft/st7796.h` (see "On the
+  babywarmer side" above).
 - **New:** `panel.c/h` and `panel_bitmaps.h` (the right-hand panel);
   add `panel.c` to the `CMakeLists.txt` too.
 - `heat_color_for_percent()` (`heat_indicator.h`) is now public: the
@@ -92,7 +131,13 @@ to 3.3 V.
   for 0 and for a caller that doesn't set it, ` 9.5` without leading
   zero, the 99.9 cap, the editing blink, a change while editing, steady
   again after); "MANUAL" (its bitmap, white, wide, left of the
-  divider, the same letter height as "AUTO"); the bargraph (lit segments and their colour for 0, 1,
-  5, 10, 11, 70, 99, 100 and 150 %, the failed state and back); the
-  panel staying right of its divider; and no bitmap off screen.
+  divider, the same letter height as "AUTO"); the bargraph (lit
+  segments and their colour for 0, 1, 5, 10, 11, 70, 99, 100 and
+  150 %, the failed state and back); manual mode (the SET row shows the
+  heater power and follows it, blinks while editing, `--%` when failed,
+  no small percent, through text mode and back to auto); the panel's
+  order; the panel staying right of its divider; and no bitmap off
+  screen.
+- `/dev/tft/*` above is a proposal only: plan2040 wasn't changed or
+  built against this.
 - **Not yet checked on the real panel.**
