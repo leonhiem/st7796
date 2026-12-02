@@ -39,10 +39,10 @@ caption and number, level with the heater element it belongs to;
 `landscape-v4-manual-shows-power.png` is the current one, auto mode
 next to manual mode (the SET row shows the heater power).
 
-**Not yet checked on the real panel.** Portrait (`ST7796_MADCTL`
-`0x48`) was; landscape uses `0x28`, which is that rotated a quarter
-turn. If the picture is upside down, use `0xE8` (see "Color or
-orientation wrong?").
+**Checked on the real panel** (2026-12-02): with `ST7796_MADCTL`
+`0x28` (portrait's `0x48` rotated a quarter turn) the orientation and
+colours are right. The other landscape, rotated 180°, would be `0xE8`
+(see "Color or orientation wrong?").
 
 ## Wiring
 
@@ -426,8 +426,8 @@ permissive), and the X11 misc-fixed-derived text-console font (public domain, pe
 Both are compile-time options in `st7796.h` (or `-D` on the compiler
 command line):
 
-- `ST7796_MADCTL`, default `0x28` (MV | BGR, landscape). That is the
-  portrait `0x48` (MX | BGR, checked on the ZJY400S110TTG01 panel)
+- `ST7796_MADCTL`, default `0x28` (MV | BGR, landscape; right on the
+  ZJY400S110TTG01 panel). That is the portrait `0x48` (MX | BGR)
   turned a quarter turn. The other landscape, rotated 180°: `0xE8`.
   Red and blue swapped: clear bit 3.
 - `ST7796_INVERT`, default `0` (right on the ZJY400S110TTG01 panel). Set to `1` if black shows as white

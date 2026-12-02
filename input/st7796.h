@@ -39,8 +39,9 @@
 #define ST7796_HEIGHT       320
 
 /* ---- panel options: change these if the picture is wrong ----
- * MADCTL: 0x28 = MV | BGR, landscape: portrait (0x48 = MX | BGR, checked
- *         on the ZJY400S110TTG01 panel 2026-12-02) a quarter turn on.
+ * MADCTL: 0x28 = MV | BGR, landscape: portrait (0x48 = MX | BGR) a
+ *         quarter turn on. Both checked on the ZJY400S110TTG01 panel
+ *         2026-12-02: orientation and colours right.
  *         The other landscape, rotated 180 degrees: 0xE8
  *         (MY | MX | MV | BGR). Red and blue swapped: clear bit 3.
  * INVERT: 1 if black shows as white (some panel batches are wired

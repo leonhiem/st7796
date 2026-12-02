@@ -117,8 +117,8 @@ to 3.3 V.
   everything was under 5 ms. These only happen on state changes; if
   the main loop can't take that, the SPI clock can go up or the
   transfers can move to DMA.
-- **Orientation:** `ST7796_MADCTL` 0x28. If the picture is upside
-  down, 0xE8. See `README.md`.
+- **Orientation:** `ST7796_MADCTL` 0x28, checked on the panel. If a
+  unit is mounted the other way up, 0xE8. See `README.md`.
 
 ## Tested
 
@@ -140,4 +140,5 @@ to 3.3 V.
   screen.
 - `/dev/tft/*` above is a proposal only: plan2040 wasn't changed or
   built against this.
-- **Not yet checked on the real panel.**
+- **Checked on the real panel** (2026-12-02): orientation and colours
+  are right in landscape (`ST7796_MADCTL` 0x28).

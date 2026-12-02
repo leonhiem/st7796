@@ -19,8 +19,8 @@ a framebuffer.
 This is the **landscape** branch: 480 pixels wide, 320 tall
 (`ST7796_MADCTL` = `0x28` in `input/st7796.h`). The left 256×320 is the
 st7735 UI at 2×. The right side is a new panel with the temperature
-setpoint and a heater-power bargraph. Not yet checked on the real
-panel.
+setpoint and a heater-power bargraph. Checked on the real panel
+(2026-12-02): orientation and colours are right.
 
 The **portrait** version (320×480, `0x48`, checked on the panel
 2026-12-02) is the base, tagged `portrait-base`; `main` is still
