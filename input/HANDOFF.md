@@ -26,6 +26,15 @@ to 3.3 V.
   plan2040's `CMakeLists.txt` has to list `st7796.c` instead of
   `st7735.c`. Code outside `tft/` that calls `st7735_*` directly (it
   shouldn't, `display.h` is the interface) would have to follow.
+- **`apps/babywarmer/dev/tft.cpp` stops compiling** until it follows
+  the rename: it includes `tft/st7735.h` and checks the pins with a
+  `static_assert` on `ST7735_SCK_PIN` etc. Make that
+  `#include "tft/st7796.h"` and `ST7796_SCK_PIN`, `ST7796_MOSI_PIN`,
+  `ST7796_CS_PIN`, `ST7796_DC_PIN`, `ST7796_RST_PIN`, `ST7796_LED_PIN`.
+  The pins are the same, so `board.h`'s `PIN_TFT_*` don't change. Its
+  comments say "ST7735" too. The `/dev/tft/*` devices themselves need
+  no change: the API is the same. (Read from plan2040, not changed
+  there.)
 - `st7796_set_addr_window()` takes `uint16_t` coordinates (480 doesn't
   fit in a byte).
 - All the other files have the same names. These changed: `display.c/h`
