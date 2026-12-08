@@ -22,7 +22,7 @@ add_executable(warmer_display_demo
     icons.c
     icon_bitmaps.h
     baby.c
-    face_bitmaps.h
+    baby_bitmaps.h
     heat_indicator.c
     apgar_timer.c
     digit_bitmaps.h

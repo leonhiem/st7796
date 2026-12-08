@@ -4,9 +4,10 @@
  * Boots into a few seconds of DISPLAY_MODE_TEXT (typing out a sample
  * status screen one clear/seek/write command at a time, to show that
  * mode working), then falls into the "all possibilities" graphical
- * demo: sweeps through every face, every heater power tier (to show
- * the bar's green->yellow->red + ray count/intensity across its full
- * range), both mode icons, and every fault/warning/alarm combination,
+ * demo: sweeps through every baby picture, every heater power tier (to
+ * show the bargraph's colours across its full range), both mode icons,
+ * the probe blinking with the sensor off, and every fault/warning/alarm
+ * combination,
  * so every visual element can be checked on the real PCB in one loop:
  *
  *    1. Comfortable, heater idle                          (4 s)
@@ -17,10 +18,10 @@
  *    5. Warming up, approaching target (~55%)               (4 s)
  *    6. Too hot, heater off, warning + alarm                (4 s)
  *    7. Sensor fallen off, safe mode (warning blinks)       (4 s)
- *    8. Heater failure (bar forced red, no rays), alarm     (4 s)
+ *    8. Heater failure (--%, empty bargraph), alarm        (4 s)
  *    9. Manual mode, comfortable                            (4 s)
  *   10. Manual mode, cold, heating hard                     (4 s)
- *   11. Manual mode, no face (BABY_NONE), APGAR clock paused (4 s)
+ *   11. Manual mode, BABY_NONE (neutral picture), APGAR paused (4 s)
  *
  * Setpoint (landscape panel): 36.5 C in the auto-mode steps; in manual
  * mode (9-11) the SET row shows the heater power instead, so the
@@ -218,7 +219,7 @@ static const demo_step_t demo[] = {
         },
     },
     {
-        .name = "11. Manual mode, no face, APGAR paused",
+        .name = "11. Manual mode, BABY_NONE, APGAR paused",
         .state = {
             .mode = MODE_MANUAL,
             .heater_on = true,

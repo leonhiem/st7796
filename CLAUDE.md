@@ -8,7 +8,11 @@ The portrait layout (320 wide, 480 tall, checked on the real panel) is
 the base, tagged `portrait-base`; `main` is portrait. The **`landscape`
 branch** (480x320) puts the st7735 UI at 2x on the left and a panel
 with the temperature setpoint and a heater bargraph on the right
-(`panel.c`); also checked on the real panel. Changes to the shared UI belong on both.
+(`panel.c`); also checked on the real panel. The **`babies` branch**,
+from `landscape`, replaces the emoji face with a picture of the whole
+baby (`input/art/render_babies.py`, from `input/art/babies/`), the
+heater bargraph vertical on the right, APGAR and SET along the bottom.
+Changes to the shared UI belong on both.
 Keep it that way: a change to the UI in `../st7735/input/` should be
 brought over here too, scaled (see the top of `input/display.c`: x2.5
 in portrait, x2 in landscape).

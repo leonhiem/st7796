@@ -5,29 +5,34 @@ Runs on a custom RP2040 PCB with a 4.0" ST7796S LCD
 (ZJY400S110TTG01-ST7796; its touch screen is not used), in
 **landscape**: 480 wide × 320 tall.
 
-This is the `landscape` branch. The portrait version (the `../st7735`
+This is the `babies` branch: the `landscape` branch with the emoji
+faces replaced by pictures of the whole baby. The portrait version (the `../st7735`
 UI at ×2.5 filling the whole 320×480 screen, checked on the panel) is
 the tag `portrait-base`.
 
-Landscape layout: the left 256×320 is the `../st7735` UI at exactly
-×2 (the same behaviour, every size and position doubled, the artwork
-in `art/render_*.py` re-rendered at ×2). The right 223×320 is a new
-panel with the **heater power** (a 10-segment bargraph, then a
-percentage) on top and the **temperature setpoint** below it (see "Setpoint and heater panel"
-below). The text console keeps its 21×16 grid with the font doubled to
-12×20, which fills the screen's height exactly.
+Layout (2026-12-08): the icon column on the left is the `../st7735`
+one at exactly ×2, unchanged. The middle is a **picture of the baby**
+on its back, 323×262, coloured and decorated for its temperature, with
+the skin probe on it (see "The baby pictures" below). Right of it, the
+**heater power** as a vertical bargraph with HEATER and the percent
+under it. The bottom row has the **APGAR clock** on the left and the
+**temperature setpoint** (SET) on the right. Dim grey lines are the
+borders between them. The heater element and its rays above the face
+are gone: staff read the rays as hair. The text console keeps its
+21×16 grid with the font doubled to 12×20, which fills the screen's
+height exactly.
 
 ```
- +------+----------------+----------------+
- | /!\  |  ===[####]===  |  ■■■■■■■□□□    |
- |      |   ) ) ) ) )    |     HEATER     |
- | bell |                |      70%       |
- |      |   (face)  [t]  |----------------|
- | ther |                |      SET       |
- |      |----------------|    36.5 °C     |
- |MANUAL|    00:43  (c)  |                |
- +------+----------------+----------------+
-   0     66            256              479
+ +------+--------------------------+-------+
+ | /!\  |                          | [   ] |
+ |      |        (the baby,        | [###] |
+ | bell |      head to the right)  | [###] |
+ |      |                          | HEATER|
+ | ther |                          |  70%  |
+ |      +-------------+------------+-------+
+ |MANUAL|  00:43 (c)  |  SET 36.5 °C       |
+ +------+-------------+--------------------+
+   0     66          260          390    479
 ```
 
 Screenshots (rendered by the host test's fake driver) are in
@@ -36,8 +41,10 @@ Screenshots (rendered by the host test's fake driver) are in
 setpoint on top; `landscape-v2-heater-above-set.png` has the heater on
 top (swapped 2026-12-02); `landscape-v3-bargraph-on-top.png` has the bargraph above the HEATER
 caption and number, level with the heater element it belongs to;
-`landscape-v4-manual-shows-power.png` is the current one, auto mode
-next to manual mode (the SET row shows the heater power).
+`landscape-v4-manual-shows-power.png` is the last emoji version, auto
+mode next to manual mode (the SET row shows the heater power).
+`babies-v1.png` is the current one: comfortable, cold, hot, the
+sensor off (the probe blinking red, both halves) and manual mode.
 
 **Checked on the real panel** (2026-12-02): with `ST7796_MADCTL`
 `0x28` (portrait's `0x48` rotated a quarter turn) the orientation and
@@ -100,8 +107,8 @@ It boots into a few seconds of `DISPLAY_MODE_TEXT`, typing out a sample
 status screen one `clear`/`seek`/`write` command at a time (paced so
 it's watchable), holds it, then switches to `DISPLAY_MODE_GRAPHICAL`
 and cycles through 11 warmer states, 4 seconds each, then loops -
-sweeping the full heater-power range, both mode icons, all 3 faces and
-no face, and every fault/warning/alarm combination. Underneath, the demo
+sweeping the full heater-power range, both mode icons, all the baby
+pictures, and every fault/warning/alarm combination. Underneath, the demo
 simulates a push-button pulse on `apgar_press` at boot (birth), which
 starts the clock, and then presses it twice per loop: on entering step
 11 (pause: the frozen readout blinks) and on leaving it (continue). It
@@ -118,10 +125,10 @@ don't count):
 5. Warming up, approaching target (~55 %)
 6. Too hot, heater off — warning + alarm
 7. Sensor fallen off, safe mode — sensor icon blinks
-8. Heater failure — element forced red, no rays, alarm
+8. Heater failure — `--%`, empty bargraph, alarm
 9. Manual mode, comfortable
 10. Manual mode, cold, heating hard
-11. Manual mode, no face (`BABY_NONE`), APGAR clock paused
+11. Manual mode, `BABY_NONE` (the neutral picture), APGAR clock paused
 
 The setpoint is 36.5 °C in the auto-mode steps; in the manual-mode
 steps the SET row shows the heater power instead. The bargraph follows
@@ -139,29 +146,27 @@ the main loop is not being stalled by the display updates.
   └── display.c                — state machine, blinking, dirty tracking
         ├── icons.c            — 4 status icons: FAIL, ALARM, SENSOR, MODE
         │     └── icon_bitmaps.h    (baked RGB565, input/art/render_icons.py)
-        ├── baby.c              — baby face, blits one of 3 OpenMoji emoji
-        │     └── face_bitmaps.h    (baked RGB565, input/art/render_faces.py)
-        ├── heat_indicator.c    — resistor-style heater element + heat rays,
-        │                         color-coded green..red by heater percent
-        ├── apgar_timer.c       — MM:SS elapsed-time readout below the face
+        ├── baby.c              — the baby picture + probe, decoded row by row
+        │     └── baby_bitmaps.h    (RLE RGB565, input/art/render_babies.py)
+        ├── heat_indicator.c    — the heater-percent colour scale (bargraph)
+        ├── apgar_timer.c       — MM:SS elapsed-time readout, bottom left
         │     └── digit_bitmaps.h   (baked RGB565, input/art/render_timer.py)
-        ├── panel.c             — right-hand panel: setpoint + heater bargraph
+        ├── panel.c             — heater bargraph (right) + SET (bottom right)
         │     └── panel_bitmaps.h   (baked RGB565, input/art/render_panel.py)
         ├── text_console.c      — 21x16 fixed-font ASCII console, centred
         │     └── font_bitmaps.h    (baked RGB565, input/art/render_font.py)
-        ├── cue_icons.c         — thermometer + clock label icons (see below)
+        ├── cue_icons.c         — the clock label icon (see below)
         │     └── cue_icon_bitmaps.h (baked RGB565, input/art/render_cue_icons.py)
         ├── gfx.c               — geometric primitives (line, circle, triangle)
         └── st7796.c            — low-level SPI + ST7796S commands
 ```
 
-Layout: a 4-icon column on the left, a dim vertical divider, then the
-heater element + rays centered above the baby's face, a dim horizontal
-divider (touching the vertical ones, so the lines read as one connected
-frame), and an APGAR timer (`MM:SS`, counting up) below it in the
-remaining strip down to the bottom edge. Right of a second vertical
-divider, the setpoint and heater panel. See the top comment in
-`display.h`/`display.c` for exact coordinates. That's
+Layout: a 4-icon column on the left, a dim vertical divider, the baby
+picture, then the heater column; under the picture and the column a
+dim horizontal divider and the bottom row: the APGAR timer (`MM:SS`,
+counting up) left, SET right, a short dim divider between them. The
+lines touch, so they read as one frame. See the top comment in
+`display.c` for exact coordinates. That's
 `DISPLAY_MODE_GRAPHICAL`; the other mode, `DISPLAY_MODE_TEXT`, replaces
 all of it with a plain character grid - see "Text mode" below.
 
@@ -179,22 +184,40 @@ the baby themselves; users wanted it white like AUTO (2026-12-02). The
 font is DejaVu Sans Mono Bold, the APGAR digits' font. See
 `art/render_icons.py`, `icon_text()`.
 
-A small thermometer icon sits to the right of the face, a small clock
-icon to the right of the timer (`cue_icons.c`) - plain white, permanent
-labels rather than status indicators, addressing a concern raised once
-the APGAR timer landed: 3 emoji faces (happy/cold/hot) are about
-temperature comfort, which has nothing to do with APGAR (a checkpoint-
-based newborn assessment), so showing both side by side without any
-distinction read as a conceptual mismatch. Rather than removing either
-one, they're now labeled at a glance instead. Deliberately not a reuse
-of `icons.c`'s existing thermometer - that one's "on" state is red with
-a fault-alert badge (an actual sensor problem) and its "off" state is
-tuned to be nearly invisible (a quiet, inactive status) - neither
-reads correctly as a permanent neutral label, so `cue_icons.c` bakes
-its own plain white pair instead. Both fit in the margin either row
-already had spare: the face bitmap's visible circle only fills the
-center of its 160x160 box, and the timer only spans 92px of its row -
-neither had to shrink.
+A small clock icon sits to the right of the timer (`cue_icons.c`), a
+plain white permanent label: the timer is about APGAR, not about
+temperature. With the emoji faces a thermometer icon next to the face
+said the opposite; the baby pictures don't need it (they show cold and
+hot themselves), so it's no longer drawn.
+
+## The baby pictures
+
+`baby_draw()` (`baby.c`) shows one of four pictures, from Leon's line
+art (`art/babies/`, see its `ORIGINAL_README.md`), turned a quarter turn
+clockwise so the baby's head is on the right, the side of the warmer's
+pole, where the real baby's head lies. As a turn (not a mirror image)
+it keeps the baby's left side at the bottom of the screen, nearest the
+nurse, like the real baby. The emoji in the pictures are put back
+upright after the turn.
+
+| `baby` | Picture |
+|---|---|
+| `BABY_OK` | comfortable: green background, smiling, hearts and sparkles |
+| `BABY_COLD` | too cold: blue, shivering outline, cold-face emoji, snowflakes |
+| `BABY_HOT` | too hot: red, sweating, hot-face emoji, sun, flames |
+| `BABY_WARMING` | neutral: grey background, no emoji |
+| `BABY_NONE` | the same neutral picture: the skin reading isn't meaningful (manual mode, safe mode), so no state is shown |
+
+The skin probe on the baby's upper belly follows `sensor_connected`:
+taped on, with a yellow cable, while connected; when not, it blinks
+between a red probe with a red glow, an orange cable and a warning
+triangle, and no probe at all, on the slow blink with the SENSOR icon.
+Only the probe's box (125×176) is redrawn for the blink. The cable runs
+off the picture's top edge.
+
+The pictures are run-length encoded (`art/render_babies.py`; 167 KB for
+the four and both probes, against 677 KB raw) and decoded a row at a
+time into a 646-byte line buffer, with the probe laid over it.
 
 ## Text mode
 
@@ -245,12 +268,12 @@ full struct.
 
 ## Setpoint and heater panel
 
-The landscape layout's right-hand panel (`panel.c`, glyphs from
-`art/render_panel.py`, the APGAR digits' font). The bargraph on top,
-then HEATER and the percent, a dim divider, the setpoint below; the rows' y positions are `PANEL_*` in
-`panel.h`.
+`panel.c`, glyphs from `art/render_panel.py` (the APGAR digits' font).
+The heater column right of the picture: the bargraph, then HEATER and
+the percent; its rows' y positions are `PANEL_*` in `panel.h`. SET in
+the bottom row, right, as one line: `SET 36.5 °C`.
 
-- **SET** and the setpoint, big: `36.5 °C`. Two new fields in
+- **SET** and the setpoint, big (48 px tall): `36.5 °C`. Two new fields in
   `warmer_display_state_t`, both additive:
   - `setpoint_x10` (`uint16_t`, 0.1 °C: `365` = 36.5 °C). `0` means
     "no setpoint" and shows `--.-`, so a caller that doesn't know the
@@ -260,35 +283,22 @@ then HEATER and the percent, a dim divider, the setpoint below; the rows' y posi
     (shown/blank) on the shared 500 ms blink, like the paused APGAR
     clock, so staff see it is being adjusted. The °C stays.
 - **Manual mode** (`mode` = `MODE_MANUAL`): the temperature setpoint
-  doesn't apply, so it isn't shown. The SET row shows the heater power
+  doesn't apply, so it isn't shown. SET shows the heater power
   instead, big (`45%`, `--%` when failed) - in manual mode that's what
   staff set - and the small percent under HEATER is left blank, so the
   number appears once. `setpoint_editing` blinks it the same way.
-  Switching modes blanks the row first (the two layouts differ).
+  Switching modes blanks the number first (the two layouts differ).
 - **HEATER**, the heater output as a number (`70%`, auto mode only) and
-  a bargraph of 10 segments. No new field: it shows `heater_percent` and
-  `heater_failed`, the same as the element and rays above the face,
-  and is always redrawn with them.
+  a vertical bargraph of 10 segments, filling from the bottom. No new
+  field: it shows `heater_percent` and `heater_failed`.
   - Lit segments = percent / 10 rounded up, so any output at all
     lights one (1-10 % = 1 segment, 100 % = 10).
-  - Lit segments are filled in the element's colour for that percent
-    (the same palette, `heat_color_for_percent()`), so the bar and the
-    element always match. Unlit segments are a dim outline: at low
+  - Lit segments are filled in the heater colour for that percent
+    (`heat_color_for_percent()`: grey, dark red, red, orange). Unlit
+    segments are a dim outline: at low
     percent the lit colour is itself a dark grey, so a dim fill would
     not tell them apart.
-  - `heater_failed`: `--%` and all segments unlit, like the rays going
-    off (a fault, not heat).
-
-## No face
-
-`baby = BABY_NONE` (value `4`, added after the other faces so they keep
-their numbers) shows no face: the face's 160x160 box is filled with the
-background colour. The thermometer cue next to the face goes too:
-a temperature label beside an empty space reads as odd. The horizontal
-divider, which crosses that box and is redrawn with every face, stays. It's for states where the skin reading isn't meaningful (manual
-mode: the sensor often isn't on a baby; safe mode: the reading isn't
-trusted), where any face would mislead. Going back to a face draws it
-as usual.
+  - `heater_failed`: `--%` and all segments unlit (a fault, not heat).
 
 ## APGAR clock
 
@@ -319,7 +329,7 @@ applied first, then the reset.
 The caller never computes elapsed time itself; `display.c` tracks
 `now_ms` internally and derives `MM:SS` (capped at `99:59`) from it.
 The demo here simulates the button presses in `main.c`. The digit font
-('0'-'9' + ':') is baked the same way as the icons/face artwork:
+('0'-'9' + ':') is baked the same way as the icons:
 rendered with cairo (DejaVu Sans Mono Bold, supersampled) into
 fixed-size glyph cells, then blitted — no on-device text layout or font
 rendering needed.
@@ -340,21 +350,20 @@ be previewed in under a minute instead of waiting for the real
 intervals - turn it OFF (`-DAPGAR_FAST_DEMO=OFF`) for anything
 resembling a real deployment.
 
-The baby figure and status icons used to be drawn procedurally (circles/
-lines/triangles at runtime); both are now pre-rendered offline
-(`input/art/render_*.py`, cairo + supersampling, or rsvg-convert for the
-OpenMoji SVGs) and baked into flash as RGB565 bitmaps, then blitted with
+The status icons used to be drawn procedurally (circles/lines/
+triangles at runtime); they, the digits and the baby pictures are now
+pre-rendered offline (`input/art/render_*.py`, cairo + supersampling,
+or PIL) and baked into flash as RGB565, then blitted with
 `st7796_draw_bitmap()` — much cleaner edges than on-device primitives
 can produce, still no RAM cost (bitmaps are `const`, read straight from
-flash). The heater element/rays stay procedural since they change
-continuously with heater percent — a bitmap can't represent that.
+flash). The bargraph is drawn with plain rectangles.
 
 ## Integration plan
 
 Once the demo looks good on the PCB:
 
 1. Drop `st7796.c/h`, `gfx.c/h`, `icons.c/h`, `icon_bitmaps.h`,
-   `baby.c/h`, `face_bitmaps.h`, `heat_indicator.c/h`,
+   `baby.c/h`, `baby_bitmaps.h`, `heat_indicator.c/h`,
    `apgar_timer.c/h`, `digit_bitmaps.h`, `text_console.c/h`,
    `font_bitmaps.h`, `cue_icons.c/h`, `cue_icon_bitmaps.h`,
    `panel.c/h`, `panel_bitmaps.h`, `display.c/h`
@@ -377,25 +386,28 @@ send. At 32 MHz SPI (31.25 MHz actual on a 125 MHz RP2040):
 - A full screen is 480×320×2 = 307 200 bytes, ~80 ms. That happens at
   `display_init()` and when `screen_mode` switches (plus a full
   repaint of the graphical UI, ~110 ms in all).
-- A face change (160×160, 51 KB) is ~13 ms; an icon (56×56, ~6 KB)
-  ~1.6 ms; a timer tick (5 glyphs, ~6 KB) ~1.5 ms; a setpoint change
-  (4 glyphs, ~16 KB) ~4 ms; a heater change (element and rays,
-  procedural, plus the percent and bargraph) a few ms.
+- A picture change (323×262, 169 KB) is ~45 ms (estimated from the
+  SPI rate, not measured on the board), plus decoding; the probe's
+  blink (125×176, 44 KB) ~12 ms every 500 ms while the sensor is off;
+  an icon (56×56, ~6 KB) ~1.6 ms; a timer tick (5 glyphs, ~6 KB)
+  ~1.5 ms; a setpoint change (4 glyphs, ~12 KB) ~3 ms; a heater change
+  (the percent and bargraph) under 2 ms.
 - So the ST7735's "every `display_update()` path is under 5 ms" no
-  longer holds for face changes and screen-mode switches. These are
-  rare (state changes, not every loop), but if the PID loop can't take
-  a 13 ms gap, the SPI clock can go up (the ST7796S usually runs fine
-  at 40-62.5 MHz) or the transfers can move to DMA.
+  longer holds for picture changes, the probe blink and screen-mode
+  switches. If the PID loop can't take a ~45 ms gap, the SPI clock can
+  go up (the ST7796S usually runs fine at 40-62.5 MHz) or the
+  transfers can move to DMA.
 
-Flash: the baked artwork is ~365 KB (faces 154 KB, panel 72 KB, icons
-63 KB, font 45 KB, digits 27 KB), the demo firmware 396 KB in all -
+Flash: the baked artwork is ~363 KB (pictures 167 KB, icons 64 KB,
+panel 55 KB, font 45 KB, digits 27 KB), the demo firmware 396 KB in all -
 fine for the Pico's 2 MB.
 
 ## Artwork attribution
 
-The 3 baby-face emoji (`face_bitmaps.h`) are from
-[OpenMoji](https://openmoji.org/) — 😊 U+1F60A, 🥶 U+1F976, 🥵 U+1F975 —
-fetched from `openmoji_src/`, License: CC BY-SA 4.0. The FAIL, ALARM
+The baby pictures (`baby_bitmaps.h`) are from Leon's line art
+(`art/babies/`); the emoji in them (😊 🥶 🥵 💕 ✨ ❄️ ☀️ 💦 🔥) are from
+[Noto Color Emoji](https://github.com/googlefonts/noto-emoji), SIL Open
+Font License 1.1, which allows embedding. The FAIL, ALARM
 and SENSOR icons (`icon_bitmaps.h`) and the 2 cue icons
 (`cue_icon_bitmaps.h`) are original artwork rendered for this project.
 The MODE icon's words "AUTO"/"MANUAL" (also `icon_bitmaps.h`), the
@@ -416,8 +428,8 @@ for the full story and why the fix wasn't anti-aliasing.
 ## License
 
 This project's code is licensed under the [MIT License](../LICENSE). The bundled third-party
-art keeps its own license, separate from the code: the OpenMoji-derived face bitmaps (CC BY-SA
-4.0), the DejaVu Sans Mono Bold-derived APGAR digits (Bitstream Vera-derived license,
+art keeps its own license, separate from the code: the Noto Color Emoji in the baby pictures (SIL
+OFL 1.1), the DejaVu Sans Mono Bold-derived APGAR digits (Bitstream Vera-derived license,
 permissive), and the X11 misc-fixed-derived text-console font (public domain, per its own
 `COPYRIGHT` property) — see "Artwork attribution" above for details on each.
 

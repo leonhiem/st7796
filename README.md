@@ -16,11 +16,15 @@ a framebuffer.
 
 ## Orientation
 
-This is the **landscape** branch: 480 pixels wide, 320 tall
-(`ST7796_MADCTL` = `0x28` in `input/st7796.h`). The left 256×320 is the
-st7735 UI at 2×. The right side is a new panel with the temperature
-setpoint and a heater-power bargraph. Checked on the real panel
-(2026-12-02): orientation and colours are right.
+This is the **babies** branch, landscape: 480 pixels wide, 320 tall
+(`ST7796_MADCTL` = `0x28` in `input/st7796.h`). The st7735's icon
+column at 2× on the left, a picture of the whole baby in the middle
+(in place of the emoji face), a vertical heater bargraph on the right,
+and the APGAR clock and the temperature setpoint in a row along the
+bottom; see `input/README.md`. The `landscape` branch (the st7735 UI
+at 2× with a setpoint and bargraph panel on the right) was checked on
+the real panel (2026-12-02): orientation and colours are right; this
+layout not yet.
 
 The **portrait** version (320×480, `0x48`, checked on the panel
 2026-12-02) is the base, tagged `portrait-base`; `main` is still

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """
-render_panel.py - Glyphs and labels for the landscape layout's right-hand
-panel (panel.c): the temperature setpoint and the heater-power bargraph.
+render_panel.py - Glyphs and labels for the landscape layout's panel
+(panel.c): the temperature setpoint (bottom right) and the heater-power
+bargraph's caption and percent (right column).
 
 Same pipeline and font as render_timer.py (DejaVu Sans Mono Bold, cairo,
 supersampled), so the panel reads as one typeface with the APGAR timer:
@@ -30,10 +31,10 @@ from PIL import Image
 FONT = "DejaVu Sans Mono"
 SS = 8
 
-SP_W, SP_H, SP_DOT_W = 38, 60, 16     # setpoint
+SP_W, SP_H, SP_DOT_W = 30, 48, 13     # setpoint (fits the 57px bottom row)
 PC_W, PC_H, PC_PCT_W = 20, 32, 24     # heater percent (= APGAR digit size)
 LABEL_H = 20                          # "SET", "HEATER"
-UNIT_H = 30                           # "°C"
+UNIT_H = 24                           # "°C"
 
 WHITE = (1.0, 1.0, 1.0)
 CAPTION = (0.62, 0.62, 0.62)          # light grey: a caption, not a value
