@@ -5,6 +5,51 @@ of the baby (see "Baby pictures" just below). The rest of this note,
 from "Changes to `warmer_display_state_t`" on, is the `landscape`
 branch's and still holds.
 
+## Importing into plan2040 (`apps/babywarmer/tft/st7796/`)
+
+plan2040 already has this display, from branch `landscape` @
+`79edc7f` (`tft/README.md`). This is an update of that copy, from
+branch **`babies`** (the commit that last changed this file; `git log
+-1 -- input/HANDOFF.md`). Only `tft/st7796/` changes; `tft/st7735/`
+stays as it is.
+
+1. Re-copy, unmodified, from `../st7796/input/` into `tft/st7796/`:
+
+   ```
+   st7796.c st7796.h panel.c panel.h panel_bitmaps.h
+   gfx.c gfx.h
+   icons.c icons.h icon_bitmaps.h
+   baby.c baby.h baby_bitmaps.h          <- baby_bitmaps.h is new
+   heat_indicator.c heat_indicator.h
+   apgar_timer.c apgar_timer.h digit_bitmaps.h
+   text_console.c text_console.h font_bitmaps.h
+   cue_icons.c cue_icons.h cue_icon_bitmaps.h
+   display.c display.h
+   ```
+
+2. **Delete** `tft/st7796/face_bitmaps.h` (no longer used; the st7735's
+   own `face_bitmaps.h` stays).
+3. `tft/README.md`: the st7796 row's source becomes branch `babies` @
+   the new commit; in the file list, `face_bitmaps.h` is st7735-only
+   and `baby_bitmaps.h` st7796-only (the `both:` line no longer holds
+   for those two).
+4. **Nothing else changes:** `display.h`'s struct and API are the same
+   as at `79edc7f` (no new fields), the `.c` file names are the same, so
+   `configs/babywarmer.cmake`, `tests/host/Makefile` (bwsim),
+   `dev/tft.cpp` and `prog/tftwire.cpp` need no edit. Only `display.h`
+   is used by plan2040; `baby.h`'s internal API changed, but nothing
+   there calls it.
+5. Expect longer redraws in bwsim's timing: a baby-state change now
+   redraws a 323x262 picture (~45 ms of SPI, against ~13 ms for the
+   160x160 face), and while the skin sensor is off the probe blinks
+   (~12 ms every 500 ms). Start-up is a little longer too.
+
+What the babywarmer side will see differently: no heater rod and rays;
+the heater power as a vertical bargraph on the right; APGAR and SET
+along the bottom; `BABY_WARMING` and `BABY_NONE` show the neutral
+picture; the skin probe on the baby follows `sensor_connected` (taped
+on, or blinking red). Details below.
+
 ## Baby pictures (2026-12-08)
 
 The emoji face is replaced by a picture of the whole baby on its back,
