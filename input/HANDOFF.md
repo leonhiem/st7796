@@ -42,13 +42,32 @@ stays as it is.
 5. Expect longer redraws in bwsim's timing: a baby-state change now
    redraws a 323x262 picture (~45 ms of SPI, against ~13 ms for the
    160x160 face), and while the skin sensor is off the probe blinks
-   (~12 ms every 500 ms). Start-up is a little longer too.
+   (~14 ms every 500 ms). Start-up is a little longer too.
 
 What the babywarmer side will see differently: no heater rod and rays;
 the heater power as a vertical bargraph on the right; APGAR and SET
 along the bottom; `BABY_WARMING` and `BABY_NONE` show the neutral
 picture; the skin probe on the baby follows `sensor_connected` (taped
 on, or blinking red). Details below.
+
+## Second sketch, with words (2026-12-09)
+
+The pictures are redrawn from Leon's second sketch (cleaner lines,
+white background, no emoji), and they say what's wrong:
+
+- `BABY_COLD`: blue skin, **COLD** above the baby.
+- `BABY_HOT`: red skin, **HOT** above the baby.
+- `sensor_connected` false: **CHECK SENSOR** under the baby, blinking
+  with the red probe (and the SENSOR icon).
+
+No API change; the same files as below (`baby.c/h`, `baby_bitmaps.h`
+changed). The probe blink now redraws two boxes, the probe's and the
+text's: ~14 ms every 500 ms. The pictures are smaller (147 KB), the
+demo 376 KB. Tested: firmware build; host test, with checks for the
+words (COLD blue and HOT red in the top strip, none on the comfortable
+picture; CHECK SENSOR only with the alarm probe, under the probe's
+box, and blinking); the C output compared with the Python renderer's
+(within one RGB565 step). Not yet checked on the real panel.
 
 ## Baby pictures (2026-12-08)
 

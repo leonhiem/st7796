@@ -43,8 +43,10 @@ top (swapped 2026-12-02); `landscape-v3-bargraph-on-top.png` has the bargraph ab
 caption and number, level with the heater element it belongs to;
 `landscape-v4-manual-shows-power.png` is the last emoji version, auto
 mode next to manual mode (the SET row shows the heater power).
-`babies-v1.png` is the current one: comfortable, cold, hot, the
-sensor off (the probe blinking red, both halves) and manual mode.
+`babies-v1.png` is the first baby version (the first sketch, with
+emoji); `babies-v2-sketch2-words.png` is the current one, from the
+second sketch: cold, hot, the sensor off (both halves of the blink),
+comfortable and manual mode.
 
 **Checked on the real panel** (2026-12-02): with `ST7796_MADCTL`
 `0x28` (portrait's `0x48` rotated a quarter turn) the orientation and
@@ -193,30 +195,36 @@ hot themselves), so it's no longer drawn.
 ## The baby pictures
 
 `baby_draw()` (`baby.c`) shows one of four pictures, from Leon's line
-art (`art/babies/`, see its `ORIGINAL_README.md`), turned a quarter turn
+art (`art/babies/`, the second sketch of 2026-12-09, see its
+`ORIGINAL_README.md`), turned a quarter turn
 clockwise so the baby's head is on the right, the side of the warmer's
 pole, where the real baby's head lies. As a turn (not a mirror image)
 it keeps the baby's left side at the bottom of the screen, nearest the
-nurse, like the real baby. The emoji in the pictures are put back
-upright after the turn.
+nurse, like the real baby. White background in all four.
 
 | `baby` | Picture |
 |---|---|
-| `BABY_OK` | comfortable: green background, smiling, hearts and sparkles |
-| `BABY_COLD` | too cold: blue, shivering outline, cold-face emoji, snowflakes |
-| `BABY_HOT` | too hot: red, sweating, hot-face emoji, sun, flames |
-| `BABY_WARMING` | neutral: grey background, no emoji |
+| `BABY_OK` | comfortable: pink skin, smiling |
+| `BABY_COLD` | too cold: blue skin, unhappy, **COLD** in blue above the baby |
+| `BABY_HOT` | too hot: red skin, unhappy, **HOT** in red above the baby |
+| `BABY_WARMING` | neutral: pink skin, neutral face |
 | `BABY_NONE` | the same neutral picture: the skin reading isn't meaningful (manual mode, safe mode), so no state is shown |
 
 The skin probe on the baby's upper belly follows `sensor_connected`:
 taped on, with a yellow cable, while connected; when not, it blinks
 between a red probe with a red glow, an orange cable and a warning
-triangle, and no probe at all, on the slow blink with the SENSOR icon.
-Only the probe's box (125×176) is redrawn for the blink. The cable runs
+triangle, with **CHECK SENSOR** in red under the baby, and no probe
+(and no text) at all, on the slow blink with the SENSOR icon. The text
+is under the baby, not above, so it doesn't cover COLD or HOT when both
+are shown. Only two boxes are redrawn for the blink: the probe's
+(118×170) and the text's (241×26), a layer of its own. The cable runs
 off the picture's top edge.
 
-The pictures are run-length encoded (`art/render_babies.py`; 167 KB for
-the four and both probes, against 677 KB raw) and decoded a row at a
+The words are written by `art/render_babies.py` (DejaVu Sans Bold,
+`WORDS` and `CHECK_SENSOR` at its top: text, place, size, colour).
+
+The pictures are run-length encoded (`art/render_babies.py`; 147 KB for
+the four, both probes and the text, against 677 KB raw) and decoded a row at a
 time into a 646-byte line buffer, with the probe laid over it.
 
 ## Text mode
@@ -388,7 +396,8 @@ send. At 32 MHz SPI (31.25 MHz actual on a 125 MHz RP2040):
   repaint of the graphical UI, ~110 ms in all).
 - A picture change (323×262, 169 KB) is ~45 ms (estimated from the
   SPI rate, not measured on the board), plus decoding; the probe's
-  blink (125×176, 44 KB) ~12 ms every 500 ms while the sensor is off;
+  blink (118×170 + 241×26, 52 KB) ~14 ms every 500 ms while the sensor
+  is off;
   an icon (56×56, ~6 KB) ~1.6 ms; a timer tick (5 glyphs, ~6 KB)
   ~1.5 ms; a setpoint change (4 glyphs, ~12 KB) ~3 ms; a heater change
   (the percent and bargraph) under 2 ms.
@@ -398,16 +407,16 @@ send. At 32 MHz SPI (31.25 MHz actual on a 125 MHz RP2040):
   go up (the ST7796S usually runs fine at 40-62.5 MHz) or the
   transfers can move to DMA.
 
-Flash: the baked artwork is ~363 KB (pictures 167 KB, icons 64 KB,
-panel 55 KB, font 45 KB, digits 27 KB), the demo firmware 396 KB in all -
+Flash: the baked artwork is ~343 KB (pictures 147 KB, icons 64 KB,
+panel 55 KB, font 45 KB, digits 27 KB), the demo firmware 376 KB in all -
 fine for the Pico's 2 MB.
 
 ## Artwork attribution
 
 The baby pictures (`baby_bitmaps.h`) are from Leon's line art
-(`art/babies/`); the emoji in them (😊 🥶 🥵 💕 ✨ ❄️ ☀️ 💦 🔥) are from
-[Noto Color Emoji](https://github.com/googlefonts/noto-emoji), SIL Open
-Font License 1.1, which allows embedding. The FAIL, ALARM
+(`art/babies/`), original artwork for this project; their words (COLD,
+HOT, CHECK SENSOR) are rendered from DejaVu Sans Bold (the same
+permissive license as DejaVu Sans Mono, below). The FAIL, ALARM
 and SENSOR icons (`icon_bitmaps.h`) and the 2 cue icons
 (`cue_icon_bitmaps.h`) are original artwork rendered for this project.
 The MODE icon's words "AUTO"/"MANUAL" (also `icon_bitmaps.h`), the
@@ -428,8 +437,7 @@ for the full story and why the fix wasn't anti-aliasing.
 ## License
 
 This project's code is licensed under the [MIT License](../LICENSE). The bundled third-party
-art keeps its own license, separate from the code: the Noto Color Emoji in the baby pictures (SIL
-OFL 1.1), the DejaVu Sans Mono Bold-derived APGAR digits (Bitstream Vera-derived license,
+art keeps its own license, separate from the code: the DejaVu Sans Mono Bold-derived APGAR digits (Bitstream Vera-derived license,
 permissive), and the X11 misc-fixed-derived text-console font (public domain, per its own
 `COPYRIGHT` property) — see "Artwork attribution" above for details on each.
 

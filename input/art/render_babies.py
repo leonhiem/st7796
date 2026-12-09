@@ -5,21 +5,19 @@ temperature states and the skin-probe layer, turned a quarter turn
 clockwise (head to the right, where the warmer's pole is), fitted into
 the free middle of the screen, and baked into ../baby_bitmaps.h.
 
-Source: babies/png/ (320x480 portrait, from Leon's line art; see
-babies/ORIGINAL_README.md and babies/original_tools/ for how they were
-drawn). Here, with PIL only:
+Source: babies/png/ (320x480 portrait, from Leon's second sketch,
+2026-12-09; see babies/ORIGINAL_README.md and babies/original_tools/
+for how they were drawn). Here, with PIL only:
 
-  base_<state>.png  turned clockwise. The emoji in them would end up
-                    sideways, so each emoji's square (taken from the
-                    portrait picture, background included) is pasted
-                    back upright at its new place. The squares hold only
-                    background and the emoji (checked: EMOJI below).
+  base_<state>.png  turned clockwise; "COLD" and "HOT" written upright
+                    on the cold and hot pictures (WORDS below).
   probe layers      redrawn here rather than turned, from the same
-                    geometry as original_tools/sensor.py, mapped into
+                    geometry as original_tools/sensor3.py, mapped into
                     the landscape area: so the cable can run on past the
                     picture to the top edge of the screen area, and the
-                    alarm's warning sign is drawn upright (a plain
-                    triangle, as the FAIL icon, not the emoji).
+                    alarm's warning sign is drawn upright. The alarm
+                    layer also says "CHECK SENSOR", so it blinks with
+                    the probe.
 
 The landscape picture (480x320) is scaled to the area's width (ART_W)
 and centred in its height (ART_H); the rest of the area is the
@@ -31,7 +29,8 @@ Output, same encoding as original_tools/gen_assets.py:
               colour; bit15=0: count literal colours)
   overlay:    a box (x, y, w, h, in area coordinates) + row-indexed
               tokens, header bits 15..14: 00 skip, 01 opaque colours,
-              10 colour+alpha pairs
+              10 colour+alpha pairs; three of them: probe_ok, probe_alarm
+              and check_sensor (shown with probe_alarm)
   out/babies_preview.png - every picture as the area shows it
 """
 import math
@@ -53,15 +52,32 @@ SS = 4                             # supersampling for the probe layers
 
 STATES = ["cold", "comfort", "hot", "neutral"]
 
-# Emoji in the portrait pictures: (x, y, size) as states2.py placed them
-# (centre, largest side in px). Each is cut as a square of `size + 6`.
-EMOJI = {
-    "comfort": [(32, 30, 42), (282, 34, 34), (250, 220, 24), (60, 235, 20)],
-    "cold":    [(32, 30, 42), (285, 32, 30), (290, 450, 22), (26, 455, 26)],
-    "hot":     [(32, 30, 42), (285, 32, 34), (232, 40, 26), (102, 48, 22),
-                (290, 450, 24), (28, 452, 24)],
-    "neutral": [],
+# Words, upright, in area coordinates: (text, centre x, centre y, cap
+# height, colour). Placed in the picture's free white space (see
+# out/babies_preview.png).
+FONT = "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
+WORDS = {                           # above the baby, right of the cable
+    "cold": [("COLD", 212, 22, 26, (30, 90, 200))],
+    "hot":  [("HOT", 212, 22, 26, (215, 45, 30))],
 }
+# under the baby, so it doesn't cover COLD/HOT when both are shown
+CHECK_SENSOR = ("CHECK SENSOR", 160, 241, 20, (215, 30, 20))
+
+
+def write(img, text, cx, cy, cap, colour, ss=1):
+    """`text` centred on (cx, cy), its capitals `cap` px tall (all in
+    img's pixels / ss), drawn ss times bigger. White halo so it reads on
+    skin or line work too."""
+    from PIL import ImageFont
+    probe = ImageFont.truetype(FONT, 100)
+    x0, y0, x1, y1 = probe.getbbox("H")
+    font = ImageFont.truetype(FONT, round(100 * cap * ss / (y1 - y0)))
+    d = ImageDraw.Draw(img)
+    x0, y0, x1, y1 = d.textbbox((0, 0), text, font=font)
+    org = (cx * ss - (x0 + x1) / 2, cy * ss - (y0 + y1) / 2)
+    d.text(org, text, font=font, fill=colour + ((255,) if img.mode == "RGBA" else ()),
+           stroke_width=max(1, round(1.5 * ss)),
+           stroke_fill=(255, 255, 255) + ((255,) if img.mode == "RGBA" else ()))
 
 
 def turn_point(x, y):
@@ -77,22 +93,20 @@ def to_area(x, y):
 def base_picture(state):
     src = Image.open(os.path.join(SRC, f"base_{state}.png")).convert("RGB")
     land = src.rotate(-90, expand=True)              # clockwise
-    for (x, y, size) in EMOJI[state]:
-        half = size // 2 + 3
-        box = (x - half, y - half, x + half, y + half)
-        upright = src.crop(box)
-        lx, ly = turn_point(x, y)
-        land.paste(upright, (lx - half, ly - half))
     bg = src.getpixel((PW // 2, 2))
     area = Image.new("RGB", (ART_W, ART_H), bg)
     area.paste(land.resize((ART_W, PIC_H), Image.LANCZOS), (0, OY))
-    return area
+    big = area.resize((ART_W * SS, ART_H * SS), Image.NEAREST)
+    words = WORDS.get(state, [])
+    for w in words:
+        write(big, *w, ss=SS)
+    return big.resize((ART_W, ART_H), Image.LANCZOS) if words else area
 
 
-# ---- probe layer, after original_tools/sensor.py (portrait coordinates)
-PX, PY = 186, 205                   # probe centre on the upper abdomen
-CABLE = [(PX - 12, PY + 2), (150, 200), (118, 222), (80, 262), (45, 300),
-         (15, 322), (-10, 335), (-60, 350)]   # last: on past the picture's edge
+# ---- probe layer, after original_tools/sensor3.py (portrait coordinates)
+PX, PY = 178, 212                   # probe centre on the upper abdomen
+CABLE = [(PX - 12, PY + 2), (146, 212), (120, 228), (88, 255), (52, 292),
+         (20, 318), (-12, 332), (-60, 350)]   # last: on past the picture's edge
 
 
 def catmull_rom(pts, n=80):
@@ -165,14 +179,22 @@ def probe_layer(alarm):
 
     if not alarm:
         L = Image.alpha_composite(L, tape)
-    else:           # upright warning triangle where the emoji was
-        cx, cy = A(PX + 20, PY - 24)
+    else:           # upright warning triangle, as sensor3.py's
+        cx, cy = A(PX + 21, PY - 22)
         r = 11 * SS                 # ~22 px wide on screen
         tri = lambda r: [(cx, cy - r), (cx - r * 1.05, cy + r * 0.85), (cx + r * 1.05, cy + r * 0.85)]
         d.polygon(tri(r + 1.6 * SS), fill=(40, 26, 0, 255))      # dark rim
         d.polygon(tri(r), fill=(255, 204, 0, 255))
         d.rectangle([cx - 1.3 * SS, cy - r * 0.45, cx + 1.3 * SS, cy + r * 0.3], fill=(40, 26, 0, 255))
         d.ellipse([cx - 1.6 * SS, cy + r * 0.48, cx + 1.6 * SS, cy + r * 0.48 + 3.2 * SS], fill=(40, 26, 0, 255))
+    return L.resize((ART_W, ART_H), Image.LANCZOS)
+
+
+def check_sensor_layer():
+    """"CHECK SENSOR", its own layer (and box), so the blink redraws
+    the probe's box and this one, not one box round both."""
+    L = Image.new("RGBA", (ART_W * SS, ART_H * SS), (0, 0, 0, 0))
+    write(L, *CHECK_SENSOR, ss=SS)
     return L.resize((ART_W, ART_H), Image.LANCZOS)
 
 
@@ -248,7 +270,8 @@ def composite(base, layer):
 def main():
     os.makedirs(OUTDIR, exist_ok=True)
     bases = {s: base_picture(s) for s in STATES}
-    layers = {"probe_ok": probe_layer(False), "probe_alarm": probe_layer(True)}
+    layers = {"probe_ok": probe_layer(False), "probe_alarm": probe_layer(True),
+              "check_sensor": check_sensor_layer()}
 
     out = ["#ifndef BABY_BITMAPS_H", "#define BABY_BITMAPS_H", "",
            "#include <stdint.h>", "",
@@ -277,7 +300,8 @@ def main():
     print(f"total {total / 1024:.1f} KB -> {os.path.abspath(OUT_H)}")
 
     shots = [composite(bases[s], layers["probe_ok"]) for s in STATES]
-    shots += [composite(bases["neutral"], layers["probe_alarm"]), bases["neutral"]]
+    shots += [composite(composite(bases["neutral"], layers["probe_alarm"]), layers["check_sensor"]),
+              bases["neutral"]]
     sheet = Image.new("RGB", (3 * (ART_W + 8) + 8, 2 * (ART_H + 8) + 8), (60, 60, 60))
     for i, im in enumerate(shots):
         sheet.paste(im, (8 + (i % 3) * (ART_W + 8), 8 + (i // 3) * (ART_H + 8)))

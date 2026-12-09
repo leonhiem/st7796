@@ -19,7 +19,8 @@ a framebuffer.
 This is the **babies** branch, landscape: 480 pixels wide, 320 tall
 (`ST7796_MADCTL` = `0x28` in `input/st7796.h`). The st7735's icon
 column at 2× on the left, a picture of the whole baby in the middle
-(in place of the emoji face), a vertical heater bargraph on the right,
+(in place of the emoji face; it says COLD, HOT or CHECK SENSOR when
+that applies), a vertical heater bargraph on the right,
 and the APGAR clock and the temperature setpoint in a row along the
 bottom; see `input/README.md`. The `landscape` branch (the st7735 UI
 at 2× with a setpoint and bargraph panel on the right) was checked on

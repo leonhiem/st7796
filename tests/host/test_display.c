@@ -194,11 +194,10 @@ int main(void) {
         CHECK(poison == 0, "baby %d: %d pixels not drawn", b, poison);
     }
     st.baby = BABY_HOT; run_to(100);       /* puts the screen back */
-    /* background colours (render_babies.py palettes, top-left corner) */
+    /* background: white in every picture (the second sketch, 2026-12-09) */
     static const struct { baby_state_t b; uint16_t bg; } bgs[] = {
-        { BABY_COLD,    RGB565(222, 236, 252) }, { BABY_OK,   RGB565(236, 248, 234) },
-        { BABY_HOT,     RGB565(255, 232, 220) }, { BABY_NONE, RGB565(242, 242, 242) },
-        { BABY_WARMING, RGB565(242, 242, 242) },
+        { BABY_COLD, 0xFFFF }, { BABY_OK, 0xFFFF }, { BABY_HOT, 0xFFFF },
+        { BABY_NONE, 0xFFFF }, { BABY_WARMING, 0xFFFF },
     };
     for (unsigned k = 0; k < sizeof bgs / sizeof *bgs; k++) {
         st.baby = bgs[k].b; run_to(now + 50);
@@ -216,14 +215,43 @@ int main(void) {
           memcmp(pics[BABY_HOT], pics[BABY_WARMING], sizeof pics[0]) && memcmp(pics[BABY_COLD], pics[BABY_WARMING], sizeof pics[0]),
           "the four pictures aren't all different");
     CHECK(!memcmp(pics[BABY_WARMING], pics[BABY_NONE], sizeof pics[0]), "BABY_NONE should be the neutral picture");
+    /* "COLD" (blue) and "HOT" (red) above the baby: strongly coloured ink
+     * in the top strip that the comfortable picture doesn't have there */
+    int blue = 0, red = 0, ok_ink = 0;
+    for (int y = 4; y < 40; y++) for (int x = 150; x < 280; x++) {
+        uint16_t c = pics[BABY_COLD][y][x], h = pics[BABY_HOT][y][x], o = pics[BABY_OK][y][x];
+        if ((c & 0x1F) > 20 && (c >> 11) < 12) blue++;
+        if ((h >> 11) > 22 && ((h >> 5) & 0x3F) < 24) red++;
+        if (o != 0xFFFF) ok_ink++;
+    }
+    CHECK(blue > 150 && red > 100 && ok_ink == 0, "words: COLD %d blue px, HOT %d red px, comfortable %d px (want 0)",
+          blue, red, ok_ink);
     /* the probe: on the picture while connected; without, the alarm probe
      * blinks with the SENSOR icon, only in the probe's box */
     st.baby = BABY_OK; run_to(now + 50);
     CHECK(picture_is(BABY_OK, BABY_PROBE_OK), "sensor on: want the taped probe");
     int16_t bx, by, bw, bh;
     baby_probe_box(&bx, &by, &bw, &bh);
-    CHECK(bx >= 0 && by >= 0 && bx + bw <= BABY_PIC_W && by + bh <= BABY_PIC_H && bw * bh < BABY_PIC_W * BABY_PIC_H / 2,
-          "probe box %d,%d %dx%d: outside the picture or too big", bx, by, bw, bh);
+    int16_t tx, ty, tw, th;
+    baby_text_box(&tx, &ty, &tw, &th);
+    CHECK(bx >= 0 && by >= 0 && bx + bw <= BABY_PIC_W && by + bh <= BABY_PIC_H &&
+          tx >= 0 && ty >= 0 && tx + tw <= BABY_PIC_W && ty + th <= BABY_PIC_H &&
+          bw * bh + tw * th < BABY_PIC_W * BABY_PIC_H / 2,
+          "blink boxes %d,%d %dx%d + %d,%d %dx%d: outside the picture or too big", bx, by, bw, bh, tx, ty, tw, th);
+    CHECK(ty >= by + bh, "CHECK SENSOR should be under the probe's box (and under the baby)");
+    /* CHECK SENSOR: red ink in its box with the alarm probe, none without */
+    baby_draw(PIC_X, 0, BABY_COLD, BABY_PROBE_ALARM);
+    int text_red = 0;
+    for (int y = ty; y < ty + th; y++) for (int x = tx; x < tx + tw; x++) {
+        uint16_t c = fb[y][PIC_X + x];
+        if ((c >> 11) > 22 && ((c >> 5) & 0x3F) < 24) text_red++;
+    }
+    int text_none = 0;
+    baby_draw(PIC_X, 0, BABY_COLD, BABY_PROBE_NONE);
+    for (int y = ty; y < ty + th; y++) for (int x = tx; x < tx + tw; x++) if (fb[y][PIC_X + x] != 0xFFFF) text_none++;
+    CHECK(text_red > 300 && text_none == 0, "CHECK SENSOR: %d red px with the alarm probe, %d px without (want 0)",
+          text_red, text_none);
+    st.baby = BABY_HOT; run_to(now + 20); st.baby = BABY_OK; run_to(now + 20);   /* screen back */
     st.sensor_connected = false;
     int alarm = 0, none = 0, other = 0;
     for (uint32_t t = now + 3000; now < t; ) {

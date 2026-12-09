@@ -6,17 +6,18 @@ The baby pictures for the warmer display: four temperature states, plus a skin-p
 
 ```
 assets/png/            source artwork (edit these, then regenerate)
-  base_cold.png        unhappy face, blue, shiver marks, 🥶 ❄️
-  base_comfort.png     happy face, warm skin, 😊 💕 ✨
-  base_hot.png         unhappy face, flushed, 🥵 ☀️ 💦 🔥
-  base_neutral.png     neutral face, no symbols (warming up / no valid reading)
+  base_cold.png        unhappy face, blue-ish skin
+  base_comfort.png     happy face, normal pink skin
+  base_hot.png         unhappy face, red-ish skin
+  base_neutral.png     neutral face, normal pink skin (warming up / no valid reading)
+                       all: white canvas, white diaper with a few pastel print spots
   overlay_sensor_ok.png     RGBA: probe taped on skin, yellow cable
-  overlay_sensor_alarm.png  RGBA: probe red with halo + ⚠️ (blinks)
+  overlay_sensor_alarm.png  RGBA: probe red with halo + drawn warning triangle (blinks)
 tools/gen_assets.py    PNG -> src/baby_assets.c/.h
 tools/art/             scripts that drew the PNGs from the cleaned line art
 src/baby_render.c/.h   line-streaming renderer (base RLE + alpha overlay, clip rect)
 src/baby_ui.c/.h       state logic: which picture, blink handling
-src/baby_assets.c/.h   GENERATED image data (~301 KB, const -> flash)
+src/baby_assets.c/.h   GENERATED image data (~217 KB, const -> flash)
 test/host_test.c       renders every screen on a PC into PPM files
 test/host_render_preview.png  output of the host test
 ```
@@ -35,7 +36,7 @@ test/host_render_preview.png  output of the host test
 baby_ui_set(TEMP_COMFORT, true);   // redraws only when something changed
 baby_ui_set(TEMP_UNKNOWN, false);  // probe off
 // every 500 ms:
-baby_ui_tick_500ms();              // repaints only the probe box (227x170)
+baby_ui_tick_500ms();              // repaints only the probe box (219x160)
 ```
 
 The temperature thresholds are up to the warmer control code. The UI only gets a `baby_temp_t` value.
@@ -52,8 +53,8 @@ The temperature thresholds are up to the warmer control code. The UI only gets a
 
 Resource use, measured with clang for cortex-m0plus at -O2:
 - Renderer: 1.4 KB code and 1.3 KB RAM (two 320-pixel line buffers). No frame buffer is needed; a full 320×480 one would be 300 KB and doesn't fit in the RP2040's RAM.
-- Image data: about 301 KB in flash (const, read through XIP).
-- A full-screen redraw sends 153,600 pixels. A blink step sends 38,590.
+- Image data: about 217 KB in flash (const, read through XIP).
+- A full-screen redraw sends 153,600 pixels. A blink step sends 35,040.
 
 ## Data format (see `tools/gen_assets.py` for details)
 
@@ -74,9 +75,13 @@ cc -O2 -Isrc src/baby_*.c test/host_test.c -o host_test && mkdir -p out && ./hos
 
 Then compare the PPM files in `out/` against the PNGs.
 
-`tools/art/states2.py` and `tools/art/sensor.py` regenerate the coloured PNGs from the cleaned line art (`baby_*_clean_320x480.png`). They need scipy, scikit-image and the Noto Color Emoji font. Their input paths point at the original working folder, so adjust them before running.
+Artwork pipeline (`tools/art/`, run from a folder that has a `v3/` subfolder holding `sheet.png`):
+- `extract.py` cuts the three babies out of `warmer_3babies_7.png`, lines them up on the body and scales them to 320×480.
+- `colour.py` fills the skin and diaper and writes `base_*.png`. Skin colours are in the `SKIN` table at the top.
+- `sensor3.py` draws the two probe layers. The probe position is set by `PX, PY` and the cable by `CABLE`.
+
+These scripts need scipy and scikit-image. Copy their output PNGs to `assets/png/` and run `gen_assets.py`.
 
 ## Notes
 
-- Emoji come from Noto Color Emoji (SIL Open Font License), which allows embedding.
 - The probe-off picture is only the visual part. A probe-off condition on an infant warmer normally also needs an audible alarm and a safe heater state. Check IEC 60601-2-21 for what your device requires.
