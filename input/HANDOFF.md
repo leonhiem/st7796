@@ -1,9 +1,10 @@
 # Handoff to babywarmer (plan2040): the ST7796 display, landscape with the baby pictures
 
-This is the `babies` branch: the `landscape` branch with a new picture
-of the baby (see "Baby pictures" just below). The rest of this note,
-from "Changes to `warmer_display_state_t`" on, is the `landscape`
-branch's and still holds.
+This is the `babies` branch: the `landscape` branch with a picture of
+the whole baby instead of the emoji face, and a new layout round it.
+The sections below are newest first; from "Changes to
+`warmer_display_state_t`" on it is the `landscape` branch's note,
+which still holds.
 
 ## Importing into plan2040 (`apps/babywarmer/tft/st7796/`)
 
@@ -31,9 +32,9 @@ stays as it is.
    (gone, see "Clock in the corner, red bargraph" below; the st7735's
    stay).
 3. `tft/README.md`: the st7796 row's source becomes branch `babies` @
-   the new commit; in the file list, `face_bitmaps.h` is st7735-only
-   and `baby_bitmaps.h` st7796-only (the `both:` line no longer holds
-   for those two).
+   the new commit; in the file list, `face_bitmaps.h` and
+   `heat_indicator.c/h` are st7735-only and `baby_bitmaps.h`
+   st7796-only (the `both:` line no longer holds for those).
 4. **One build edit:** `heat_indicator.c` is st7735-only now. In
    `configs/babywarmer.cmake` it moves from the common `list(APPEND
    tft_src ...)` to the st7735 branch (`set(tft_src st7735.c
@@ -48,11 +49,30 @@ stays as it is.
    160x160 face), and while the skin sensor is off the probe blinks
    (~14 ms every 500 ms). Start-up is a little longer too.
 
-What the babywarmer side will see differently: no heater rod and rays;
-the heater power as a vertical bargraph on the right; APGAR and SET
-along the bottom; `BABY_WARMING` and `BABY_NONE` show the neutral
-picture; the skin probe on the baby follows `sensor_connected` (taped
-on, or blinking red). Details below.
+6. Build both panels (`BABYWARMER_TFT=st7796` and `st7735`) and bwsim:
+   the st7735 must still find its `heat_indicator.c`. The demo here is
+   376 KB of flash (it was 396 KB at `79edc7f`).
+
+What the babywarmer side will see, against `79edc7f` (screenshots:
+`docs/screenshots/babies-v3-all-states.png` for every baby state,
+`babies-v4-clock-left-red-bar.png` for the final bottom row and bar):
+
+- The emoji face is a picture of the whole baby, head to the right:
+  blue with **COLD** above it for `BABY_COLD`, red with **HOT** for
+  `BABY_HOT`, smiling for `BABY_OK`, neutral for `BABY_WARMING` and
+  `BABY_NONE`.
+- The skin probe on the baby follows `sensor_connected`: taped on, or
+  blinking red with **CHECK SENSOR** under the baby.
+- Manual mode: always the neutral baby, without the probe.
+- No heater rod and rays; the heater power is a vertical bargraph
+  right of the picture, bright red, with HEATER and the percent under
+  it.
+- The bottom row: the APGAR clock bottom left, AUTO/MANUAL in the
+  middle, SET (setpoint, or the power in manual mode) bottom right.
+  The icon column has FAIL, ALARM, SENSOR.
+- Not yet checked on the real panel (the `landscape` layout was).
+
+Details, newest first:
 
 ## Clock in the corner, red bargraph (2026-12-09)
 
