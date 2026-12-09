@@ -11,11 +11,12 @@ UI at ×2.5 filling the whole 320×480 screen, checked on the panel) is
 the tag `portrait-base`.
 
 Layout (2026-12-08): the icon column on the left is the `../st7735`
-one at exactly ×2, unchanged. The middle is a **picture of the baby**
+one at exactly ×2, with its first three icons (FAIL, ALARM, SENSOR). The middle is a **picture of the baby**
 on its back, 323×262, coloured and decorated for its temperature, with
 the skin probe on it (see "The baby pictures" below). Right of it, the
 **heater power** as a vertical bargraph with HEATER and the percent
-under it. The bottom row has the **APGAR clock** on the left and the
+under it. The bottom row, the full width, has the **APGAR clock** on
+the left, the **mode** (AUTO or MANUAL) in the middle and the
 **temperature setpoint** (SET) on the right. Dim grey lines are the
 borders between them. The heater element and its rays above the face
 are gone: staff read the rays as hair. The text console keeps its
@@ -29,10 +30,10 @@ height exactly.
  | bell |      head to the right)  | [###] |
  |      |                          | HEATER|
  | ther |                          |  70%  |
- |      +-------------+------------+-------+
- |MANUAL|  00:43 (c)  |  SET 36.5 °C       |
- +------+-------------+--------------------+
-   0     66          260          390    479
+ +------+---+--------+------------+-------+
+ |  00:43 (c) | MANUAL |  SET 36.5 °C       |
+ +------------+--------+--------------------+
+   0     66  150      260          390    479
 ```
 
 Screenshots (rendered by the host test's fake driver) are in
@@ -153,7 +154,6 @@ the main loop is not being stalled by the display updates.
         │     └── icon_bitmaps.h    (baked RGB565, input/art/render_icons.py)
         ├── baby.c              — the baby picture + probe, decoded row by row
         │     └── baby_bitmaps.h    (RLE RGB565, input/art/render_babies.py)
-        ├── heat_indicator.c    — the heater-percent colour scale (bargraph)
         ├── apgar_timer.c       — MM:SS elapsed-time readout, bottom left
         │     └── digit_bitmaps.h   (baked RGB565, input/art/render_timer.py)
         ├── panel.c             — heater bargraph (right) + SET (bottom right)
@@ -166,22 +166,24 @@ the main loop is not being stalled by the display updates.
         └── st7796.c            — low-level SPI + ST7796S commands
 ```
 
-Layout: a 4-icon column on the left, a dim vertical divider, the baby
-picture, then the heater column; under the picture and the column a
-dim horizontal divider and the bottom row: the APGAR timer (`MM:SS`,
-counting up) left, SET right, a short dim divider between them. The
+Layout: a 3-icon column on the left, a dim vertical divider, the baby
+picture, then the heater column; under all three a dim horizontal
+divider and the bottom row: the APGAR timer (`MM:SS`, counting up)
+left, the mode word in the middle, SET right, short dim dividers
+between them. The mode word was the icon column's 4th slot, left of
+the timer, until 2026-12-09: swapped, so the clock is in the corner. The
 lines touch, so they read as one frame. See the top comment in
 `display.c` for exact coordinates. That's
 `DISPLAY_MODE_GRAPHICAL`; the other mode, `DISPLAY_MODE_TEXT`, replaces
 all of it with a plain character grid - see "Text mode" below.
 
-The bottom slot of the icon column shows the mode as a word: "AUTO"
+The bottom row's middle shows the mode as a word: "AUTO"
 or "MANUAL", both in white (`warmer_display_state_t.mode`). Until
 2026-12-01 it was a gear and a hand, which users didn't like. On the
 ST7735 and in portrait it is "MAN": "MANUAL" didn't fit the slot at a
 readable size. In landscape users wanted "MANUAL" in full
 (2026-12-02), so the two words get a wider cell than the other icons,
-62x56: the whole icon column, x 1..62, left of the divider at 66. Both
+62x56 (it was the icon column's width; now centred in x 151..259). Both
 words have the same letter size, fitted to "MANUAL" (users chose that
 over keeping "AUTO" bigger), so "AUTO" is smaller than in portrait.
 MAN was orange for a day, to stand out as the mode where staff check
@@ -310,11 +312,9 @@ the bottom row, right, as one line: `SET 36.5 °C`.
   field: it shows `heater_percent` and `heater_failed`.
   - Lit segments = percent / 10 rounded up, so any output at all
     lights one (1-10 % = 1 segment, 100 % = 10).
-  - Lit segments are filled in the heater colour for that percent
-    (`heat_color_for_percent()`: grey, dark red, red, orange). Unlit
-    segments are a dim outline: at low
-    percent the lit colour is itself a dark grey, so a dim fill would
-    not tell them apart.
+  - Lit segments are bright red at any percent (2026-12-09; before, a
+    colour scale from grey at low power to orange at full). Unlit
+    segments are a dim outline.
   - `heater_failed`: `--%` and all segments unlit (a fault, not heat).
 
 ## APGAR clock
@@ -380,7 +380,7 @@ flash). The bargraph is drawn with plain rectangles.
 Once the demo looks good on the PCB:
 
 1. Drop `st7796.c/h`, `gfx.c/h`, `icons.c/h`, `icon_bitmaps.h`,
-   `baby.c/h`, `baby_bitmaps.h`, `heat_indicator.c/h`,
+   `baby.c/h`, `baby_bitmaps.h`,
    `apgar_timer.c/h`, `digit_bitmaps.h`, `text_console.c/h`,
    `font_bitmaps.h`, `cue_icons.c/h`, `cue_icon_bitmaps.h`,
    `panel.c/h`, `panel_bitmaps.h`, `display.c/h`

@@ -20,7 +20,6 @@ stays as it is.
    gfx.c gfx.h
    icons.c icons.h icon_bitmaps.h
    baby.c baby.h baby_bitmaps.h          <- baby_bitmaps.h is new
-   heat_indicator.c heat_indicator.h
    apgar_timer.c apgar_timer.h digit_bitmaps.h
    text_console.c text_console.h font_bitmaps.h
    cue_icons.c cue_icons.h cue_icon_bitmaps.h
@@ -28,15 +27,20 @@ stays as it is.
    ```
 
 2. **Delete** `tft/st7796/face_bitmaps.h` (no longer used; the st7735's
-   own `face_bitmaps.h` stays).
+   own `face_bitmaps.h` stays) and `tft/st7796/heat_indicator.c/h`
+   (gone, see "Clock in the corner, red bargraph" below; the st7735's
+   stay).
 3. `tft/README.md`: the st7796 row's source becomes branch `babies` @
    the new commit; in the file list, `face_bitmaps.h` is st7735-only
    and `baby_bitmaps.h` st7796-only (the `both:` line no longer holds
    for those two).
-4. **Nothing else changes:** `display.h`'s struct and API are the same
-   as at `79edc7f` (no new fields), the `.c` file names are the same, so
-   `configs/babywarmer.cmake`, `tests/host/Makefile` (bwsim),
-   `dev/tft.cpp` and `prog/tftwire.cpp` need no edit. Only `display.h`
+4. **One build edit:** `heat_indicator.c` is st7735-only now. In
+   `configs/babywarmer.cmake` it moves from the common `list(APPEND
+   tft_src ...)` to the st7735 branch (`set(tft_src st7735.c
+   heat_indicator.c)`), and in `tests/host/Makefile` (bwsim) from
+   `TFTC` to `TFTO35` (`st7735 heat_indicator $(TFTC)`). Otherwise
+   `display.h`'s struct and API are the same as at `79edc7f` (no new
+   fields), so `dev/tft.cpp` and `prog/tftwire.cpp` need no edit. Only `display.h`
    is used by plan2040; `baby.h`'s internal API changed, but nothing
    there calls it.
 5. Expect longer redraws in bwsim's timing: a baby-state change now
@@ -49,6 +53,21 @@ the heater power as a vertical bargraph on the right; APGAR and SET
 along the bottom; `BABY_WARMING` and `BABY_NONE` show the neutral
 picture; the skin probe on the baby follows `sensor_connected` (taped
 on, or blinking red). Details below.
+
+## Clock in the corner, red bargraph (2026-12-09)
+
+- The bottom row now runs the full width: the APGAR clock bottom left
+  (x 0..149), the mode word AUTO/MANUAL in the middle (x 151..259), SET
+  right. The mode word was the icon column's 4th slot; the icon column
+  (FAIL, ALARM, SENSOR) now stops above the bottom row.
+- The bargraph's lit segments are bright red at any percent (was a
+  grey..red..orange scale). With that `heat_color_for_percent()` had no
+  user left, so `heat_indicator.c/h` are deleted (see the import steps
+  above for the two build lists).
+- No API change. Tested: firmware build (376 KB); host test (the mode
+  word between the APGAR and SET dividers, the clock bottom left, the
+  dividers, nothing of the icon column left in the bottom row, the lit
+  segments red at every percent).
 
 ## Manual mode: the neutral baby, no probe (2026-12-09)
 
@@ -107,7 +126,8 @@ Files:
   `art/openmoji_src/`). The `CMakeLists.txt` lists `baby_bitmaps.h`
   instead of `face_bitmaps.h`.
 - `heat_indicator.c/h` keep only `heat_color_for_percent()`; the
-  element and rays (`heat_indicator_update()`) are gone.
+  element and rays (`heat_indicator_update()`) are gone. (Since
+  2026-12-09 the files are gone altogether, see above.)
 - Changed: `baby.c/h` (`baby_draw()` takes the top-left corner and a
   probe, no background colour; new `baby_draw_probe()`), `panel.c/h`
   (the panel is two boxes now, `panel_t`), `display.c/h`,

@@ -4,7 +4,7 @@ SRC  = ../../input
 CC  ?= gcc
 CFLAGS = -std=c11 -O1 -g -Wall -Wextra -Werror -I$(SRC) -I.
 OBJS = $(SRC)/display.c $(SRC)/baby.c $(SRC)/apgar_timer.c $(SRC)/icons.c \
-       $(SRC)/gfx.c $(SRC)/heat_indicator.c $(SRC)/text_console.c $(SRC)/cue_icons.c $(SRC)/panel.c
+       $(SRC)/gfx.c $(SRC)/text_console.c $(SRC)/cue_icons.c $(SRC)/panel.c
 
 test_display: test_display.c fake_st7796.c $(OBJS) $(wildcard $(SRC)/*.h)
 	$(CC) $(CFLAGS) -o $@ test_display.c fake_st7796.c $(OBJS) -lm

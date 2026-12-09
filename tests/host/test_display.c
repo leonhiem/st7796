@@ -16,7 +16,6 @@
 #include "baby.h"
 #include "gfx.h"
 #include "icons.h"
-#include "heat_indicator.h"
 #include "panel.h"
 /* the generated sizes (the bitmap headers themselves define arrays, so
  * including them here would define them twice) */
@@ -35,9 +34,10 @@ extern const uint16_t icon_auto_on[MODE_W * ICON_H], icon_manual_on[MODE_W * ICO
 #define PIC_X    67                   /* the picture: 323x262 at (67, 0) */
 #define COL_X    390                  /* divider: picture | heater column */
 #define BOT_Y    262                  /* divider: picture | bottom row */
-#define SET_X    260                  /* divider: APGAR | SET */
-#define MODE_X   1                    /* icon slot 3: x = 1, y = 3 * 80 + 12 */
-#define MODE_Y   252
+#define AP_X     150                  /* divider: APGAR | mode word */
+#define SET_X    260                  /* divider: mode word | SET */
+#define MODE_X   (AP_X + 1 + (SET_X - AP_X - 1 - MODE_W) / 2)   /* 174: the mode word, bottom row */
+#define MODE_Y   (BOT_Y + 1 + (ST7796_HEIGHT - BOT_Y - 1 - ICON_H) / 2)
 #define SP_W     30                   /* panel_bitmaps.h */
 #define SP_H     48
 #define SP_DOT_W 13
@@ -50,7 +50,7 @@ static const panel_t PANEL = {
 #define SEG_Y(i) (PANEL_BAR_Y + PANEL_BAR_H - PANEL_SEG_H - (i) * (PANEL_SEG_H + PANEL_SEG_GAP))
 
 /* the APGAR block (92 timer + 8 + 32 clock) centred in x 67..259 */
-#define CX (PIC_X + (SET_X - PIC_X - 132) / 2 + 46)
+#define CX ((AP_X - 132) / 2 + 46)    /* the APGAR block (92 + 8 + 32) centred in x 0..149 */
 #define TX (CX - (DIGIT_W*4+COLON_W)/2)
 #define TY (BOT_Y + 1 + (ST7796_HEIGHT - BOT_Y - 1 - DIGIT_H) / 2)
 #define TW (DIGIT_W*4+COLON_W)
@@ -350,7 +350,8 @@ int main(void) {
         if (y < my0) my0 = y;
         if (y > my1) my1 = y;
     }
-    CHECK(mx1 - mx0 >= 54 && MODE_X + mx1 < DIV_X, "MANUAL: ink x %d..%d, want >= 55 wide, left of the divider", mx0, mx1);
+    CHECK(mx1 - mx0 >= 54 && MODE_X + mx0 > AP_X && MODE_X + mx1 < SET_X,
+          "MANUAL: ink x %d..%d, want >= 55 wide, between the APGAR and SET dividers", mx0, mx1);
     int man_h = my1 - my0;
     st.mode = MODE_AUTO; run_to(now + 100);
     CHECK(mode_slot_is(icon_auto_on), "MANUAL -> AUTO: slot not redrawn");
@@ -375,7 +376,7 @@ int main(void) {
     for (int y = 0; y < ST7796_HEIGHT; y++) for (int x = 0; x < ST7796_WIDTH; x++) {
         if (fb[y][x] == before[y][x]) continue;
         if (x > COL_X && y < BOT_Y) inside++;
-        else if (!(y > TY - 2 && y < TY + DIGIT_H + 2 && x > DIV_X && x < SET_X)) outside++;   /* the clock ticks */
+        else if (!(y > TY - 2 && y < TY + DIGIT_H + 2 && x < AP_X)) outside++;   /* the clock ticks */
     }
     CHECK(inside > 0 && outside == 0, "heater 100%% -> 40%%: %d px changed in the column, %d outside it", inside, outside);
 
@@ -435,7 +436,7 @@ int main(void) {
         st.heater_percent = bars[k].pct; run_to(now + 50);
         CHECK(panel_lit_segments(bars[k].pct) == bars[k].lit, "%u%%: lit_segments %d, want %d",
               bars[k].pct, panel_lit_segments(bars[k].pct), bars[k].lit);
-        uint16_t on = heat_color_for_percent(bars[k].pct > 100 ? 100 : bars[k].pct);
+        uint16_t on = COLOR_RED;        /* bright red at any percent (2026-12-09) */
         for (int i = 0; i < 10; i++) {
             uint16_t c = fb[SEG_Y(i) + PANEL_SEG_H / 2][SEG_X + PANEL_SEG_W / 2], edge = fb[SEG_Y(i)][SEG_X];
             if (i < bars[k].lit) CHECK(c == on, "%u%%: segment %d not lit", bars[k].pct, i);
@@ -447,27 +448,35 @@ int main(void) {
     CHECK(panel_heater_matches(70, true), "heater failed: panel differs from a fresh failed draw");
     for (int i = 0; i < 10; i++) CHECK(fb[SEG_Y(i) + 5][SEG_X + 8] == 0, "heater failed: segment %d lit", i);
     st.heater_failed = false; run_to(now + 50);
-    CHECK(fb[SEG_Y(6) + 5][SEG_X + 8] == heat_color_for_percent(70), "failed -> ok: bar not back");
+    CHECK(fb[SEG_Y(6) + 5][SEG_X + 8] == COLOR_RED, "failed -> ok: bar not back");
     CHECK(fb[SEG_Y(7) + 5][SEG_X + 8] == 0 && fb[SEG_Y(0) + 5][SEG_X + 8] != 0,
           "70%%: want the bar filled from the bottom");
 
     /* ---- 16. the dividers: the borders round the picture ---- */
-    for (int y = 0; y < ST7796_HEIGHT; y++)
+    for (int y = 0; y < BOT_Y; y++)
         if (fb[y][DIV_X] != COLOR_DIM_GREY) { CHECK(0, "icon divider broken at y=%d", y); break; }
     for (int y = 0; y < BOT_Y; y++)
         if (fb[y][COL_X] != COLOR_DIM_GREY) { CHECK(0, "heater column divider broken at y=%d", y); break; }
-    for (int x = DIV_X; x < ST7796_WIDTH; x++)
+    for (int x = 0; x < ST7796_WIDTH; x++)
         if (fb[BOT_Y][x] != COLOR_DIM_GREY) { CHECK(0, "bottom divider broken at x=%d", x); break; }
     for (int y = BOT_Y; y < ST7796_HEIGHT; y++)
-        if (fb[y][SET_X] != COLOR_DIM_GREY) { CHECK(0, "APGAR | SET divider broken at y=%d", y); break; }
-    CHECK(fb[BOT_Y + 5][COL_X] != COLOR_DIM_GREY && fb[BOT_Y - 5][SET_X] != COLOR_DIM_GREY,
-          "the column divider should stop at the bottom divider, the SET one start there");
+        if (fb[y][AP_X] != COLOR_DIM_GREY || fb[y][SET_X] != COLOR_DIM_GREY) {
+            CHECK(0, "bottom row dividers broken at y=%d", y); break;
+        }
+    CHECK(fb[BOT_Y + 5][COL_X] != COLOR_DIM_GREY && fb[BOT_Y + 5][DIV_X] != COLOR_DIM_GREY &&
+          fb[BOT_Y - 5][SET_X] != COLOR_DIM_GREY && fb[BOT_Y - 5][AP_X] != COLOR_DIM_GREY,
+          "the column dividers should stop at the bottom divider, the bottom row's start there");
+    /* the icon column ends above the bottom row: nothing of it below */
+    for (int y = BOT_Y + 1; y < ST7796_HEIGHT; y++) for (int x = 0; x < DIV_X; x++)
+        if (fb[y][x] && !(y >= TY && y < TY + DIGIT_H)) { CHECK(0, "icon column leftovers at %d,%d", x, y); y = ST7796_HEIGHT; break; }
 
     /* ---- 17. where things are: bargraph, HEATER, percent top to bottom in
      * the column; the APGAR clock bottom left, SET bottom right ---- */
     CHECK(PANEL_BAR_Y + PANEL_BAR_H < PANEL_HEATER_LABEL_Y && PANEL_HEATER_LABEL_Y + 20 <= PANEL_PC_Y &&
           PANEL_PC_Y + 32 <= BOT_Y, "heater column rows out of order or below the bottom divider");
-    CHECK(TX > DIV_X && TX + TW < SET_X && TY > BOT_Y && TY + DIGIT_H <= ST7796_HEIGHT, "APGAR clock not bottom left");
+    CHECK(TX >= 0 && TX + TW < AP_X && TY > BOT_Y && TY + DIGIT_H <= ST7796_HEIGHT, "APGAR clock not bottom left");
+    CHECK(MODE_X > AP_X && MODE_X + MODE_W < SET_X && MODE_Y > BOT_Y && MODE_Y + ICON_H <= ST7796_HEIGHT,
+          "mode word not between APGAR and SET");
     CHECK(sp_x0() > SET_X && sp_y0() > BOT_Y && sp_y0() + SP_H <= ST7796_HEIGHT, "SET not bottom right");
     int col_ink = 0, set_ink = 0;
     for (int y = 0; y < BOT_Y; y++) for (int x = COL_X + 1; x < ST7796_WIDTH; x++) if (fb[y][x]) col_ink++;
