@@ -387,7 +387,9 @@ Once the demo looks good on the PCB:
    into the existing warmer project.
 2. Add the same lines to its `CMakeLists.txt`.
 3. In the warmer's main loop:
-   - Call `display_init()` once at startup.
+   - Call `display_init()` once at startup. It draws the screen with
+     the backlight off; call `display_backlight(true)` when it should
+     be seen (e.g. after a start-up text screen is up).
    - Build a `warmer_display_state_t` from existing state variables.
    - Call `display_update(&state, now_ms)` once per loop pass.
 

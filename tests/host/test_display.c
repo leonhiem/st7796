@@ -26,6 +26,7 @@
 #define FONT_H  20
 extern uint16_t fb[ST7796_HEIGHT][ST7796_WIDTH];
 extern int offscreen_blits;
+extern int backlight;                 /* fake_st7796.c: -1 never set, 0 off, 1 on */
 #define MODE_W 62                     /* the mode words' cell (icon_bitmaps.h) */
 extern const uint16_t icon_auto_on[MODE_W * ICON_H], icon_manual_on[MODE_W * ICON_H];
 
@@ -179,6 +180,17 @@ static void watch_setpoint(uint32_t t, uint16_t x10, int *shown, int *blank) {
 
 int main(void) {
     display_init();
+    /* ---- 0. the backlight: off after display_init() (the screen is
+     * drawn in the dark), then whatever display_backlight() says ---- */
+    CHECK(backlight == 0, "after display_init(): backlight %d, want 0 (off)", backlight);
+    int drawn = 0;
+    for (int y = 0; y < ST7796_HEIGHT; y++) for (int x = 0; x < ST7796_WIDTH; x++) if (fb[y][x]) drawn++;
+    CHECK(drawn > 10000, "display_init() should still draw the warmer screen (%d px)", drawn);
+    display_backlight(true);
+    CHECK(backlight == 1, "display_backlight(true): backlight %d, want 1 (on)", backlight);
+    display_backlight(false);
+    CHECK(backlight == 0, "display_backlight(false): backlight %d, want 0 (off)", backlight);
+    display_backlight(true);
     st.mode = MODE_AUTO; st.sensor_connected = true; st.baby = BABY_OK;
     now = 0;
     display_update(&st, now);

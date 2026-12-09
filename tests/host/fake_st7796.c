@@ -2,8 +2,9 @@
 #include "st7796.h"
 #include <string.h>
 uint16_t fb[ST7796_HEIGHT][ST7796_WIDTH];
-void st7796_init(void) {}
-void st7796_backlight(bool on) { (void)on; }
+int backlight = -1;              /* -1: never set; 0 off; 1 on */
+void st7796_init(void) { backlight = 0; }    /* as the real one: pin low */
+void st7796_backlight(bool on) { backlight = on; }
 void st7796_set_addr_window(uint16_t a, uint16_t b, uint16_t c, uint16_t d) {(void)a;(void)b;(void)c;(void)d;}
 void st7796_write_cmd(uint8_t c) {(void)c;}
 void st7796_write_data(uint8_t d) {(void)d;}

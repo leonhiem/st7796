@@ -8,11 +8,37 @@ which still holds.
 
 ## Importing into plan2040 (`apps/babywarmer/tft/st7796/`)
 
-plan2040 already has this display, from branch `landscape` @
-`79edc7f` (`tft/README.md`). This is an update of that copy, from
-branch **`babies`** (the commit that last changed this file; `git log
--1 -- input/HANDOFF.md`). Only `tft/st7796/` changes; `tft/st7735/`
-stays as it is.
+plan2040 has branch `babies` @ `b0e85e1`. This update (the commit that
+last changed this file; `git log -1 -- input/HANDOFF.md`) adds
+backlight control, as plan2040 asked (2026-12-10):
+
+1. Re-copy, unmodified, the same files as for `b0e85e1` (the list in
+   step 1 of "From `79edc7f`" below). Nothing to delete, no build
+   edits.
+2. **`display.h` gained `void display_backlight(bool on);`** (true =
+   lit; a thin wrapper round `st7796_backlight()`).
+3. **`display_init()` now leaves the backlight OFF.** `st7796_init()`
+   makes the LED pin an output, low (it used to switch it on as its
+   first step). `display_init()` still initialises the panel and draws
+   the warmer screen, in the dark; `display_update()` draws as before,
+   lit or not. So plan2040 must call `display_backlight(true)` itself,
+   once there's something to show - without it the screen stays dark.
+4. `warmer_display_state_t` is unchanged.
+
+Changed files: `display.h`, `display.c`, `st7796.c`, `st7796.h`
+(comment only); `main.c` (the demo lights it right after
+`display_init()`, so the bench demo looks as before) and the host test
+are not in `tft/`.
+
+Tested: the firmware builds (376 KB); the host test checks the
+backlight is off after `display_init()` (with the warmer screen drawn),
+on after `display_backlight(true)`, off after `display_backlight(false)`.
+The host fake models the pin (its `st7796_init()` sets it off like the
+real one); the real driver's pin itself was not checked on the board.
+
+### From `79edc7f` (the `landscape` copy) to `b0e85e1`
+
+What plan2040 did for `b0e85e1`, kept for reference:
 
 1. Re-copy, unmodified, from `../st7796/input/` into `tft/st7796/`:
 

@@ -248,7 +248,8 @@ int main(void) {
     sleep_ms(500);
     printf("\n--- baby warmer display demo starting ---\n");
 
-    display_init();
+    display_init();             /* draws the screen in the dark */
+    display_backlight(true);    /* the demo shows it at once */
 
     uint32_t step_index = 0;
     uint32_t step_started_ms = to_ms_since_boot(get_absolute_time());
