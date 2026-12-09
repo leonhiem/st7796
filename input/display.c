@@ -173,16 +173,25 @@ static void render_alarm_icon(const warmer_display_state_t *s, bool blink_phase)
  * connected; when not, the red alarm probe blinks on and off with the
  * SENSOR icon (same slow phase). */
 static baby_probe_t probe_for(const warmer_display_state_t *s, bool blink_phase) {
+    if (s->mode == MODE_MANUAL) return BABY_PROBE_NONE;
     if (s->sensor_connected) return BABY_PROBE_OK;
     return blink_phase ? BABY_PROBE_ALARM : BABY_PROBE_NONE;
 }
 
+/* Manual mode: the neutral baby without the probe, whatever `baby` and
+ * `sensor_connected` say - staff run the heater by hand, so the skin
+ * reading isn't what the screen is about (2026-12-09). The SENSOR icon
+ * still shows the sensor. */
+static baby_state_t picture_for(const warmer_display_state_t *s) {
+    return s->mode == MODE_MANUAL ? BABY_NONE : s->baby;
+}
+
 static void render_baby(const warmer_display_state_t *s, bool blink_phase) {
-    baby_draw(PIC_X, PIC_Y, s->baby, probe_for(s, blink_phase));
+    baby_draw(PIC_X, PIC_Y, picture_for(s), probe_for(s, blink_phase));
 }
 
 static void render_probe(const warmer_display_state_t *s, bool blink_phase) {
-    baby_draw_probe(PIC_X, PIC_Y, s->baby, probe_for(s, blink_phase));
+    baby_draw_probe(PIC_X, PIC_Y, picture_for(s), probe_for(s, blink_phase));
 }
 
 /* Static graphical-mode frame: the dividers, the clock cue and the
@@ -394,10 +403,12 @@ void display_update(const warmer_display_state_t *state, uint32_t now_ms) {
             render_alarm_icon(state, ctx.blink_alarm_phase);
         }
 
-        if (state->baby != ctx.last.baby ||
-            state->sensor_connected != ctx.last.sensor_connected) {
+        bool manual = state->mode == MODE_MANUAL;
+        if (state->mode != ctx.last.mode ||
+            (!manual && (state->baby != ctx.last.baby ||
+                         state->sensor_connected != ctx.last.sensor_connected))) {
             render_baby(state, ctx.blink_warn_phase);
-        } else if (!state->sensor_connected && warn_changed) {
+        } else if (!manual && !state->sensor_connected && warn_changed) {
             render_probe(state, ctx.blink_warn_phase);
         }
 

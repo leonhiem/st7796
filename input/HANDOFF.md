@@ -50,6 +50,17 @@ along the bottom; `BABY_WARMING` and `BABY_NONE` show the neutral
 picture; the skin probe on the baby follows `sensor_connected` (taped
 on, or blinking red). Details below.
 
+## Manual mode: the neutral baby, no probe (2026-12-09)
+
+In manual mode the picture is always the neutral baby without the
+probe: `baby` and `sensor_connected` don't change it (no COLD/HOT, no
+blinking CHECK SENSOR). Back in auto mode the picture follows them
+again. The SENSOR icon still blinks when the sensor is off, in both
+modes. No API change (`display.c` only). Tested in the host test:
+manual shows it for any `baby`, doesn't blink with the sensor off,
+survives a trip to text mode, and auto mode gets the right picture
+back.
+
 ## Second sketch, with words (2026-12-09)
 
 The pictures are redrawn from Leon's second sketch (cleaner lines,

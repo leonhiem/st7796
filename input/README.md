@@ -220,6 +220,12 @@ are shown. Only two boxes are redrawn for the blink: the probe's
 (118×170) and the text's (241×26), a layer of its own. The cable runs
 off the picture's top edge.
 
+**Manual mode** (`mode` = `MODE_MANUAL`) always shows the neutral baby
+without the probe, whatever `baby` and `sensor_connected` say: staff run
+the heater by hand, so the skin reading isn't what the screen is about
+(2026-12-09). No COLD/HOT, no blinking probe or CHECK SENSOR there; the
+SENSOR icon still shows the sensor.
+
 The words are written by `art/render_babies.py` (DejaVu Sans Bold,
 `WORDS` and `CHECK_SENSOR` at its top: text, place, size, colour).
 

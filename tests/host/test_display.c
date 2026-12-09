@@ -487,6 +487,29 @@ int main(void) {
     st.mode = MODE_MANUAL; run_to(now + 100);
     CHECK(panel_is_fresh(), "auto -> manual: panel isn't a fresh manual draw (leftover setpoint?)");
     CHECK(set_power_shows(70, false, true), "manual: SET row should show 70%%");
+    /* the picture: the neutral baby without the probe, whatever baby and
+     * sensor say; no blink with the sensor off; back to normal in auto */
+    CHECK(picture_is(BABY_NONE, BABY_PROBE_NONE), "manual: want the neutral baby without the probe");
+    st.baby = BABY_COLD; run_to(now + 100);
+    CHECK(picture_is(BABY_NONE, BABY_PROBE_NONE), "manual, cold: picture changed");
+    st.sensor_connected = false;
+    int changes = 0;
+    for (uint32_t t = now + 2000; now < t; ) {
+        now += 10; display_update(&st, now);
+        if (!picture_is(BABY_NONE, BABY_PROBE_NONE)) changes++;
+    }
+    CHECK(changes == 0, "manual, sensor off: the picture blinked (%d frames)", changes);
+    st.mode = MODE_AUTO; run_to(now + 20);
+    CHECK(picture_is(BABY_COLD, BABY_PROBE_ALARM) || picture_is(BABY_COLD, BABY_PROBE_NONE),
+          "manual -> auto (cold, sensor off): picture wrong");
+    st.sensor_connected = true; run_to(now + 20);
+    CHECK(picture_is(BABY_COLD, BABY_PROBE_OK), "auto, cold, sensor on: picture wrong");
+    st.mode = MODE_MANUAL; run_to(now + 20);
+    CHECK(picture_is(BABY_NONE, BABY_PROBE_NONE), "auto -> manual: want the neutral baby without the probe");
+    st.screen_mode = DISPLAY_MODE_TEXT; run_to(now + 100);
+    st.screen_mode = DISPLAY_MODE_GRAPHICAL; run_to(now + 100);
+    CHECK(picture_is(BABY_NONE, BABY_PROBE_NONE), "manual after text mode: picture wrong");
+    st.baby = BABY_OK; run_to(now + 20);
     CHECK(small_number_ink() == 0, "manual: small percent under HEATER still shown");
     st.setpoint_x10 = 370; run_to(now + 100);
     CHECK(panel_is_fresh(), "manual: a setpoint change showed up");
