@@ -46,7 +46,10 @@ mode next to manual mode (the SET row shows the heater power).
 `babies-v1.png` is the first baby version (the first sketch, with
 emoji); `babies-v2-sketch2-words.png` is the current one, from the
 second sketch: cold, hot, the sensor off (both halves of the blink),
-comfortable and manual mode.
+comfortable and manual mode. `babies-v3-all-states.png` is the current
+one: every baby state in auto with the sensor on, auto with the sensor
+off (the "on" half of the blink) and manual mode (the neutral baby, no
+probe).
 
 **Checked on the real panel** (2026-12-02): with `ST7796_MADCTL`
 `0x28` (portrait's `0x48` rotated a quarter turn) the orientation and
