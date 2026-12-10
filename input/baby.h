@@ -16,7 +16,8 @@
 
 typedef enum {
     BABY_COLD     = 0,    /* blue skin, unhappy, "COLD" above */
-    BABY_WARMING  = 1,    /* pink, neutral face, "WARMING UP" above */
+    BABY_WARMING  = 1,    /* the neutral picture, "WARMING UP" under the
+                           * baby while the sensor is on (BABY_PROBE_OK) */
     BABY_OK       = 2,    /* comfortable, on target: pink, smiling */
     BABY_HOT      = 3,    /* red skin, unhappy, "HOT" above */
     BABY_NONE     = 4,    /* the skin reading isn't meaningful (manual
@@ -43,7 +44,7 @@ typedef enum {
 void baby_draw(int16_t x0, int16_t y0, baby_state_t state, baby_probe_t probe);
 
 /* Only the probe's part of the picture: the box holding every probe
- * layer, and the "CHECK SENSOR" box. What a blink between probes
+ * layer, and the text box (CHECK SENSOR / WARMING UP). What a blink between probes
  * needs, ~3x fewer pixels. */
 void baby_draw_probe(int16_t x0, int16_t y0, baby_state_t state, baby_probe_t probe);
 

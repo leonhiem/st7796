@@ -14,17 +14,17 @@ changed this file; `git log -1 -- input/HANDOFF.md`) brings two things
 since `b0e85e1`, both with the same file list (re-copy, nothing to
 delete, no build edits):
 
-- **WARMING UP** (2026-12-10): `BABY_WARMING` has a picture of its own
-  now: the neutral baby with **WARMING UP** in orange above it, like
-  COLD and HOT. `BABY_NONE` (and manual mode) keeps the plain neutral
-  picture, without words. Before, `BABY_WARMING` and `BABY_NONE` looked
-  the same. No API change; `baby.c`, `baby.h` (comments) and
-  `baby_bitmaps.h` changed. Flash: the demo is 408 KB (+32 KB, the
-  fifth picture). Tested: firmware build; host test (WARMING UP is
-  orange ink in the words' strip, the warming picture equals the
-  neutral one everywhere else, `BABY_NONE` has no words, and the
-  mutation of pointing `BABY_WARMING` back at the neutral picture
-  fails it). Screenshot of every state:
+- **WARMING UP** (2026-12-10): for `BABY_WARMING` with the sensor on,
+  **WARMING UP** in orange under the baby, in CHECK SENSOR's place;
+  the two never show together (sensor off: CHECK SENSOR blinks
+  instead). A small text layer over the neutral picture, not a
+  picture of its own. Manual mode and `BABY_NONE`: no text. No API
+  change; `baby.c`, `baby.h` (comments) and `baby_bitmaps.h` changed.
+  The demo is 388 KB (+12 KB). Tested: firmware build; host test
+  (WARMING UP only for the warming baby with the sensor on, CHECK
+  SENSOR instead with it off, neither on the blink's off half, for
+  other states or in manual mode; the mutation of showing WARMING UP
+  for every state fails it). Screenshot of every state:
   `docs/screenshots/babies-v5-all-states-warming-up.png`.
 - **Backlight control**, as plan2040 asked (2026-12-10; `6a65f6b`):
 
@@ -102,8 +102,8 @@ What the babywarmer side will see, against `79edc7f` (screenshots:
 - The emoji face is a picture of the whole baby, head to the right:
   blue with **COLD** above it for `BABY_COLD`, red with **HOT** for
   `BABY_HOT`, smiling for `BABY_OK`, neutral for `BABY_WARMING` and
-  `BABY_NONE` (since 2026-12-10 `BABY_WARMING` says WARMING UP, see
-  above).
+  `BABY_NONE` (since 2026-12-10 `BABY_WARMING` with the sensor on says
+  WARMING UP, see above).
 - The skin probe on the baby follows `sensor_connected`: taped on, or
   blinking red with **CHECK SENSOR** under the baby.
 - Manual mode: always the neutral baby, without the probe.

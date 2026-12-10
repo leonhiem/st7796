@@ -10,8 +10,7 @@ Source: babies/png/ (320x480 portrait, from Leon's second sketch,
 for how they were drawn). Here, with PIL only:
 
   base_<state>.png  turned clockwise; "COLD" and "HOT" written upright
-                    on the cold and hot pictures, "WARMING UP" on a
-                    copy of the neutral one (WORDS below).
+                    on the cold and hot pictures (WORDS below).
   probe layers      redrawn here rather than turned, from the same
                     geometry as original_tools/sensor3.py, mapped into
                     the landscape area: so the cable can run on past the
@@ -30,8 +29,10 @@ Output, same encoding as original_tools/gen_assets.py:
               colour; bit15=0: count literal colours)
   overlay:    a box (x, y, w, h, in area coordinates) + row-indexed
               tokens, header bits 15..14: 00 skip, 01 opaque colours,
-              10 colour+alpha pairs; three of them: probe_ok, probe_alarm
-              and check_sensor (shown with probe_alarm)
+              10 colour+alpha pairs; four of them: probe_ok,
+              probe_alarm, and two texts in the same place under the
+              baby, never shown together: check_sensor (with
+              probe_alarm) and warming_up (the warming baby, sensor on)
   out/babies_preview.png - every picture as the area shows it
 """
 import math
@@ -51,8 +52,7 @@ PIC_H = round(LH * SCALE)          # 215
 OY = (ART_H - PIC_H) // 2          # picture's top within the area
 SS = 4                             # supersampling for the probe layers
 
-STATES = ["cold", "comfort", "hot", "neutral", "warming"]
-SOURCE = {"warming": "neutral"}     # warming: the neutral picture + its words
+STATES = ["cold", "comfort", "hot", "neutral"]
 
 # Words, upright, in area coordinates: (text, centre x, centre y, cap
 # height, colour). Placed in the picture's free white space (see
@@ -61,10 +61,12 @@ FONT = "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
 WORDS = {                           # above the baby, right of the cable
     "cold": [("COLD", 212, 22, 26, (30, 90, 200))],
     "hot":  [("HOT", 212, 22, 26, (215, 45, 30))],
-    "warming": [("WARMING UP", 218, 22, 18, (225, 120, 0))],   # smaller: 189 wide, between the cable (x 111) and the edge
 }
-# under the baby, so it doesn't cover COLD/HOT when both are shown
+# Under the baby, so they don't cover COLD/HOT; the two share the place:
+# CHECK SENSOR only with the sensor off, WARMING UP only with it on
+# (2026-12-10: a text layer, not a picture of its own - memory).
 CHECK_SENSOR = ("CHECK SENSOR", 160, 241, 20, (215, 30, 20))
+WARMING_UP = ("WARMING UP", 160, 241, 20, (225, 120, 0))
 
 
 def write(img, text, cx, cy, cap, colour, ss=1):
@@ -94,7 +96,7 @@ def to_area(x, y):
 
 
 def base_picture(state):
-    src = Image.open(os.path.join(SRC, f"base_{SOURCE.get(state, state)}.png")).convert("RGB")
+    src = Image.open(os.path.join(SRC, f"base_{state}.png")).convert("RGB")
     land = src.rotate(-90, expand=True)              # clockwise
     bg = src.getpixel((PW // 2, 2))
     area = Image.new("RGB", (ART_W, ART_H), bg)
@@ -197,11 +199,12 @@ def probe_layer(alarm):
     return L.resize((ART_W, ART_H), Image.LANCZOS)
 
 
-def check_sensor_layer():
-    """"CHECK SENSOR", its own layer (and box), so the blink redraws
-    the probe's box and this one, not one box round both."""
+def text_layer(words):
+    """One text (CHECK SENSOR, WARMING UP) as its own layer and box, so
+    the blink redraws the probe's box and the text's, not one box round
+    both."""
     L = Image.new("RGBA", (ART_W * SS, ART_H * SS), (0, 0, 0, 0))
-    write(L, *CHECK_SENSOR, ss=SS)
+    write(L, *words, ss=SS)
     return L.resize((ART_W, ART_H), Image.LANCZOS)
 
 
@@ -278,7 +281,7 @@ def main():
     os.makedirs(OUTDIR, exist_ok=True)
     bases = {s: base_picture(s) for s in STATES}
     layers = {"probe_ok": probe_layer(False), "probe_alarm": probe_layer(True),
-              "check_sensor": check_sensor_layer()}
+              "check_sensor": text_layer(CHECK_SENSOR), "warming_up": text_layer(WARMING_UP)}
 
     out = ["#ifndef BABY_BITMAPS_H", "#define BABY_BITMAPS_H", "",
            "#include <stdint.h>", "",
@@ -307,7 +310,8 @@ def main():
     print(f"total {total / 1024:.1f} KB -> {os.path.abspath(OUT_H)}")
 
     shots = [composite(bases[s], layers["probe_ok"]) for s in STATES]
-    shots += [composite(composite(bases["neutral"], layers["probe_alarm"]), layers["check_sensor"]),
+    shots += [composite(composite(bases["neutral"], layers["probe_ok"]), layers["warming_up"]),
+              composite(composite(bases["neutral"], layers["probe_alarm"]), layers["check_sensor"]),
               bases["neutral"]]
     rows = (len(shots) + 2) // 3
     sheet = Image.new("RGB", (3 * (ART_W + 8) + 8, rows * (ART_H + 8) + 8), (60, 60, 60))

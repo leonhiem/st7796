@@ -212,7 +212,7 @@ nurse, like the real baby. White background in all four.
 | `BABY_OK` | comfortable: pink skin, smiling |
 | `BABY_COLD` | too cold: blue skin, unhappy, **COLD** in blue above the baby |
 | `BABY_HOT` | too hot: red skin, unhappy, **HOT** in red above the baby |
-| `BABY_WARMING` | warming up: pink skin, neutral face, **WARMING UP** in orange above the baby |
+| `BABY_WARMING` | warming up: the neutral picture, with **WARMING UP** in orange under the baby while the sensor is on |
 | `BABY_NONE` | neutral: the same without words: the skin reading isn't meaningful (manual mode, safe mode), so no state is shown |
 
 The skin probe on the baby's upper belly follows `sensor_connected`:
@@ -234,8 +234,13 @@ SENSOR icon still shows the sensor.
 The words are written by `art/render_babies.py` (DejaVu Sans Bold,
 `WORDS` and `CHECK_SENSOR` at its top: text, place, size, colour).
 
-The pictures are run-length encoded (`art/render_babies.py`; 178 KB for
-the five, both probes and the text, against 677 KB raw) and decoded a row at a
+**CHECK SENSOR** and **WARMING UP** share their place under the baby
+and never show together: CHECK SENSOR while the sensor is off (and
+WARMING UP not then), WARMING UP for `BABY_WARMING` with the sensor
+on. Each is a small text layer, not a picture of its own (memory).
+
+The pictures are run-length encoded (`art/render_babies.py`; 158 KB for
+the four, both probes and the two texts, against 677 KB raw) and decoded a row at a
 time into a 646-byte line buffer, with the probe laid over it.
 
 ## Text mode
@@ -418,8 +423,8 @@ send. At 32 MHz SPI (31.25 MHz actual on a 125 MHz RP2040):
   go up (the ST7796S usually runs fine at 40-62.5 MHz) or the
   transfers can move to DMA.
 
-Flash: the baked artwork is ~374 KB (pictures 178 KB, icons 64 KB,
-panel 55 KB, font 45 KB, digits 27 KB), the demo firmware 408 KB in all -
+Flash: the baked artwork is ~354 KB (pictures 158 KB, icons 64 KB,
+panel 55 KB, font 45 KB, digits 27 KB), the demo firmware 388 KB in all -
 fine for the Pico's 2 MB.
 
 ## Artwork attribution

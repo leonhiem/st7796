@@ -217,8 +217,8 @@ int main(void) {
         CHECK(fb[0][PIC_X] == bgs[k].bg && fb[BABY_PIC_H - 1][PIC_X + BABY_PIC_W - 1] == bgs[k].bg,
               "baby %d: background %04X, want %04X", bgs[k].b, fb[0][PIC_X], bgs[k].bg);
     }
-    /* the states look different; NONE is the neutral picture, WARMING the
-     * same with "WARMING UP" (2026-12-10) */
+    /* the states look different; WARMING and NONE are the neutral
+     * picture (WARMING UP is a text layer, below) */
     static uint16_t pics[5][BABY_PIC_H][BABY_PIC_W];
     for (baby_state_t b = BABY_COLD; b <= BABY_NONE; b++) {
         baby_draw(PIC_X, 0, b, BABY_PROBE_NONE);
@@ -227,26 +227,21 @@ int main(void) {
     CHECK(memcmp(pics[BABY_COLD], pics[BABY_OK], sizeof pics[0]) && memcmp(pics[BABY_OK], pics[BABY_HOT], sizeof pics[0]) &&
           memcmp(pics[BABY_HOT], pics[BABY_WARMING], sizeof pics[0]) && memcmp(pics[BABY_COLD], pics[BABY_WARMING], sizeof pics[0]),
           "the four pictures aren't all different");
-    CHECK(memcmp(pics[BABY_WARMING], pics[BABY_NONE], sizeof pics[0]), "BABY_WARMING should differ from BABY_NONE (its words)");
-    /* ... and only in the words' strip at the top */
-    int below = 0;
-    for (int y = 40; y < BABY_PIC_H; y++) if (memcmp(pics[BABY_WARMING][y], pics[BABY_NONE][y], sizeof pics[0][y])) below++;
-    CHECK(below == 0, "BABY_WARMING differs from BABY_NONE below the words (%d rows)", below);
+    CHECK(!memcmp(pics[BABY_WARMING], pics[BABY_NONE], sizeof pics[0]),
+          "BABY_WARMING without a probe should be the neutral picture (no picture of its own)");
     /* "COLD" (blue) and "HOT" (red) above the baby: strongly coloured ink
      * in the top strip that the comfortable picture doesn't have there */
-    int blue = 0, red = 0, orange = 0, ok_ink = 0, none_ink = 0;
+    int blue = 0, red = 0, ok_ink = 0, none_ink = 0;
     for (int y = 4; y < 40; y++) for (int x = 120; x < 320; x++) {
         uint16_t c = pics[BABY_COLD][y][x], h = pics[BABY_HOT][y][x], o = pics[BABY_OK][y][x];
-        uint16_t w = pics[BABY_WARMING][y][x], n = pics[BABY_NONE][y][x];
         if ((c & 0x1F) > 20 && (c >> 11) < 12) blue++;
         if ((h >> 11) > 22 && ((h >> 5) & 0x3F) < 24) red++;
-        if ((w >> 11) > 24 && ((w >> 5) & 0x3F) > 20 && ((w >> 5) & 0x3F) < 44 && (w & 0x1F) < 8) orange++;
         if (o != 0xFFFF) ok_ink++;
-        if (n != 0xFFFF) none_ink++;
+        if (pics[BABY_NONE][y][x] != 0xFFFF) none_ink++;
     }
-    CHECK(blue > 150 && red > 100 && orange > 150 && ok_ink == 0 && none_ink == 0,
-          "words: COLD %d blue px, HOT %d red px, WARMING UP %d orange px; comfortable %d px, none %d px (want 0)",
-          blue, red, orange, ok_ink, none_ink);
+    CHECK(blue > 150 && red > 100 && ok_ink == 0 && none_ink == 0,
+          "words: COLD %d blue px, HOT %d red px; comfortable %d px, none %d px (want 0)",
+          blue, red, ok_ink, none_ink);
     /* the probe: on the picture while connected; without, the alarm probe
      * blinks with the SENSOR icon, only in the probe's box */
     st.baby = BABY_OK; run_to(now + 50);
@@ -272,6 +267,28 @@ int main(void) {
     for (int y = ty; y < ty + th; y++) for (int x = tx; x < tx + tw; x++) if (fb[y][PIC_X + x] != 0xFFFF) text_none++;
     CHECK(text_red > 300 && text_none == 0, "CHECK SENSOR: %d red px with the alarm probe, %d px without (want 0)",
           text_red, text_none);
+    /* WARMING UP, in the same place: the warming baby with the sensor on
+     * (taped probe) only; never with CHECK SENSOR; not for other states */
+    struct { baby_state_t b; baby_probe_t p; int want_orange, want_red; } tx_cases[] = {
+        { BABY_WARMING, BABY_PROBE_OK,    1, 0 },
+        { BABY_WARMING, BABY_PROBE_ALARM, 0, 1 },   /* CHECK SENSOR instead */
+        { BABY_WARMING, BABY_PROBE_NONE,  0, 0 },   /* blink's off half / manual */
+        { BABY_NONE,    BABY_PROBE_OK,    0, 0 },
+        { BABY_OK,      BABY_PROBE_OK,    0, 0 },
+        { BABY_COLD,    BABY_PROBE_OK,    0, 0 },
+    };
+    for (unsigned k = 0; k < sizeof tx_cases / sizeof *tx_cases; k++) {
+        baby_draw(PIC_X, 0, tx_cases[k].b, tx_cases[k].p);
+        int orange = 0, red2 = 0;
+        for (int y = ty; y < ty + th; y++) for (int x = tx; x < tx + tw; x++) {
+            uint16_t c = fb[y][PIC_X + x];
+            int r = c >> 11, g = (c >> 5) & 0x3F, b = c & 0x1F;
+            if (r > 24 && g > 20 && g < 44 && b < 8) orange++;
+            else if (r > 22 && g < 20) red2++;
+        }
+        CHECK((orange > 300) == tx_cases[k].want_orange && (red2 > 300) == tx_cases[k].want_red,
+              "text case %u (baby %d, probe %d): %d orange, %d red px", k, tx_cases[k].b, tx_cases[k].p, orange, red2);
+    }
     st.baby = BABY_HOT; run_to(now + 20); st.baby = BABY_OK; run_to(now + 20);   /* screen back */
     st.sensor_connected = false;
     int alarm = 0, none = 0, other = 0;
