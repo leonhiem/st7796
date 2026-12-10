@@ -16,11 +16,12 @@
 
 typedef enum {
     BABY_COLD     = 0,    /* blue skin, unhappy, "COLD" above */
-    BABY_WARMING  = 1,    /* the neutral picture: pink, neutral face */
+    BABY_WARMING  = 1,    /* pink, neutral face, "WARMING UP" above */
     BABY_OK       = 2,    /* comfortable, on target: pink, smiling */
     BABY_HOT      = 3,    /* red skin, unhappy, "HOT" above */
     BABY_NONE     = 4,    /* the skin reading isn't meaningful (manual
-                           * mode, safe mode): also the neutral picture.
+                           * mode, safe mode): the neutral picture, no
+                           * words.
                            * Added at the end so the values above keep
                            * their numbers. */
 } baby_state_t;

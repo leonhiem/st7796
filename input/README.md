@@ -45,12 +45,12 @@ caption and number, level with the heater element it belongs to;
 `landscape-v4-manual-shows-power.png` is the last emoji version, auto
 mode next to manual mode (the SET row shows the heater power).
 `babies-v1.png` is the first baby version (the first sketch, with
-emoji); `babies-v2-sketch2-words.png` is the current one, from the
-second sketch: cold, hot, the sensor off (both halves of the blink),
-comfortable and manual mode. `babies-v3-all-states.png` is the current
-one: every baby state in auto with the sensor on, auto with the sensor
-off (the "on" half of the blink) and manual mode (the neutral baby, no
-probe).
+emoji); `babies-v2-sketch2-words.png` is the second sketch with the
+words; `babies-v3-all-states.png` every state before the bottom row
+and the bar changed (`babies-v4-clock-left-red-bar.png`).
+`babies-v5-all-states-warming-up.png` is the current one: every baby
+state in auto with the sensor on, auto with the sensor off (the "on"
+half of the blink) and manual mode (the neutral baby, no probe).
 
 **Checked on the real panel** (2026-12-02): with `ST7796_MADCTL`
 `0x28` (portrait's `0x48` rotated a quarter turn) the orientation and
@@ -212,8 +212,8 @@ nurse, like the real baby. White background in all four.
 | `BABY_OK` | comfortable: pink skin, smiling |
 | `BABY_COLD` | too cold: blue skin, unhappy, **COLD** in blue above the baby |
 | `BABY_HOT` | too hot: red skin, unhappy, **HOT** in red above the baby |
-| `BABY_WARMING` | neutral: pink skin, neutral face |
-| `BABY_NONE` | the same neutral picture: the skin reading isn't meaningful (manual mode, safe mode), so no state is shown |
+| `BABY_WARMING` | warming up: pink skin, neutral face, **WARMING UP** in orange above the baby |
+| `BABY_NONE` | neutral: the same without words: the skin reading isn't meaningful (manual mode, safe mode), so no state is shown |
 
 The skin probe on the baby's upper belly follows `sensor_connected`:
 taped on, with a yellow cable, while connected; when not, it blinks
@@ -234,8 +234,8 @@ SENSOR icon still shows the sensor.
 The words are written by `art/render_babies.py` (DejaVu Sans Bold,
 `WORDS` and `CHECK_SENSOR` at its top: text, place, size, colour).
 
-The pictures are run-length encoded (`art/render_babies.py`; 147 KB for
-the four, both probes and the text, against 677 KB raw) and decoded a row at a
+The pictures are run-length encoded (`art/render_babies.py`; 178 KB for
+the five, both probes and the text, against 677 KB raw) and decoded a row at a
 time into a 646-byte line buffer, with the probe laid over it.
 
 ## Text mode
@@ -418,8 +418,8 @@ send. At 32 MHz SPI (31.25 MHz actual on a 125 MHz RP2040):
   go up (the ST7796S usually runs fine at 40-62.5 MHz) or the
   transfers can move to DMA.
 
-Flash: the baked artwork is ~343 KB (pictures 147 KB, icons 64 KB,
-panel 55 KB, font 45 KB, digits 27 KB), the demo firmware 376 KB in all -
+Flash: the baked artwork is ~374 KB (pictures 178 KB, icons 64 KB,
+panel 55 KB, font 45 KB, digits 27 KB), the demo firmware 408 KB in all -
 fine for the Pico's 2 MB.
 
 ## Artwork attribution

@@ -8,9 +8,25 @@ which still holds.
 
 ## Importing into plan2040 (`apps/babywarmer/tft/st7796/`)
 
-plan2040 has branch `babies` @ `b0e85e1`. This update (the commit that
-last changed this file; `git log -1 -- input/HANDOFF.md`) adds
-backlight control, as plan2040 asked (2026-12-10):
+plan2040 has branch `babies` @ `b0e85e1` (or `6a65f6b`, if the
+backlight below is already in). This update (the commit that last
+changed this file; `git log -1 -- input/HANDOFF.md`) brings two things
+since `b0e85e1`, both with the same file list (re-copy, nothing to
+delete, no build edits):
+
+- **WARMING UP** (2026-12-10): `BABY_WARMING` has a picture of its own
+  now: the neutral baby with **WARMING UP** in orange above it, like
+  COLD and HOT. `BABY_NONE` (and manual mode) keeps the plain neutral
+  picture, without words. Before, `BABY_WARMING` and `BABY_NONE` looked
+  the same. No API change; `baby.c`, `baby.h` (comments) and
+  `baby_bitmaps.h` changed. Flash: the demo is 408 KB (+32 KB, the
+  fifth picture). Tested: firmware build; host test (WARMING UP is
+  orange ink in the words' strip, the warming picture equals the
+  neutral one everywhere else, `BABY_NONE` has no words, and the
+  mutation of pointing `BABY_WARMING` back at the neutral picture
+  fails it). Screenshot of every state:
+  `docs/screenshots/babies-v5-all-states-warming-up.png`.
+- **Backlight control**, as plan2040 asked (2026-12-10; `6a65f6b`):
 
 1. Re-copy, unmodified, the same files as for `b0e85e1` (the list in
    step 1 of "From `79edc7f`" below). Nothing to delete, no build
@@ -86,7 +102,8 @@ What the babywarmer side will see, against `79edc7f` (screenshots:
 - The emoji face is a picture of the whole baby, head to the right:
   blue with **COLD** above it for `BABY_COLD`, red with **HOT** for
   `BABY_HOT`, smiling for `BABY_OK`, neutral for `BABY_WARMING` and
-  `BABY_NONE`.
+  `BABY_NONE` (since 2026-12-10 `BABY_WARMING` says WARMING UP, see
+  above).
 - The skin probe on the baby follows `sensor_connected`: taped on, or
   blinking red with **CHECK SENSOR** under the baby.
 - Manual mode: always the neutral baby, without the probe.

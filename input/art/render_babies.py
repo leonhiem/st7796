@@ -10,7 +10,8 @@ Source: babies/png/ (320x480 portrait, from Leon's second sketch,
 for how they were drawn). Here, with PIL only:
 
   base_<state>.png  turned clockwise; "COLD" and "HOT" written upright
-                    on the cold and hot pictures (WORDS below).
+                    on the cold and hot pictures, "WARMING UP" on a
+                    copy of the neutral one (WORDS below).
   probe layers      redrawn here rather than turned, from the same
                     geometry as original_tools/sensor3.py, mapped into
                     the landscape area: so the cable can run on past the
@@ -50,7 +51,8 @@ PIC_H = round(LH * SCALE)          # 215
 OY = (ART_H - PIC_H) // 2          # picture's top within the area
 SS = 4                             # supersampling for the probe layers
 
-STATES = ["cold", "comfort", "hot", "neutral"]
+STATES = ["cold", "comfort", "hot", "neutral", "warming"]
+SOURCE = {"warming": "neutral"}     # warming: the neutral picture + its words
 
 # Words, upright, in area coordinates: (text, centre x, centre y, cap
 # height, colour). Placed in the picture's free white space (see
@@ -59,6 +61,7 @@ FONT = "/usr/share/fonts/TTF/DejaVuSans-Bold.ttf"
 WORDS = {                           # above the baby, right of the cable
     "cold": [("COLD", 212, 22, 26, (30, 90, 200))],
     "hot":  [("HOT", 212, 22, 26, (215, 45, 30))],
+    "warming": [("WARMING UP", 218, 22, 18, (225, 120, 0))],   # smaller: 189 wide, between the cable (x 111) and the edge
 }
 # under the baby, so it doesn't cover COLD/HOT when both are shown
 CHECK_SENSOR = ("CHECK SENSOR", 160, 241, 20, (215, 30, 20))
@@ -91,16 +94,20 @@ def to_area(x, y):
 
 
 def base_picture(state):
-    src = Image.open(os.path.join(SRC, f"base_{state}.png")).convert("RGB")
+    src = Image.open(os.path.join(SRC, f"base_{SOURCE.get(state, state)}.png")).convert("RGB")
     land = src.rotate(-90, expand=True)              # clockwise
     bg = src.getpixel((PW // 2, 2))
     area = Image.new("RGB", (ART_W, ART_H), bg)
     area.paste(land.resize((ART_W, PIC_H), Image.LANCZOS), (0, OY))
-    big = area.resize((ART_W * SS, ART_H * SS), Image.NEAREST)
     words = WORDS.get(state, [])
+    if not words:
+        return area
+    # the words on a transparent layer, supersampled, then laid over the
+    # picture: the picture's own pixels stay as they are
+    layer = Image.new("RGBA", (ART_W * SS, ART_H * SS), (0, 0, 0, 0))
     for w in words:
-        write(big, *w, ss=SS)
-    return big.resize((ART_W, ART_H), Image.LANCZOS) if words else area
+        write(layer, *w, ss=SS)
+    return composite(area, layer.resize((ART_W, ART_H), Image.LANCZOS))
 
 
 # ---- probe layer, after original_tools/sensor3.py (portrait coordinates)
@@ -302,7 +309,8 @@ def main():
     shots = [composite(bases[s], layers["probe_ok"]) for s in STATES]
     shots += [composite(composite(bases["neutral"], layers["probe_alarm"]), layers["check_sensor"]),
               bases["neutral"]]
-    sheet = Image.new("RGB", (3 * (ART_W + 8) + 8, 2 * (ART_H + 8) + 8), (60, 60, 60))
+    rows = (len(shots) + 2) // 3
+    sheet = Image.new("RGB", (3 * (ART_W + 8) + 8, rows * (ART_H + 8) + 8), (60, 60, 60))
     for i, im in enumerate(shots):
         sheet.paste(im, (8 + (i % 3) * (ART_W + 8), 8 + (i // 3) * (ART_H + 8)))
     sheet.save(os.path.join(OUTDIR, "babies_preview.png"))

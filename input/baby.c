@@ -38,7 +38,7 @@ typedef struct {
 
 static const picture_t PICTURES[] = {
     [BABY_COLD]    = { baby_cold_data,    baby_cold_rows },
-    [BABY_WARMING] = { baby_neutral_data, baby_neutral_rows },
+    [BABY_WARMING] = { baby_warming_data, baby_warming_rows },
     [BABY_OK]      = { baby_comfort_data, baby_comfort_rows },
     [BABY_HOT]     = { baby_hot_data,     baby_hot_rows },
     [BABY_NONE]    = { baby_neutral_data, baby_neutral_rows },

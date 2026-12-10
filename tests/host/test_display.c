@@ -217,7 +217,8 @@ int main(void) {
         CHECK(fb[0][PIC_X] == bgs[k].bg && fb[BABY_PIC_H - 1][PIC_X + BABY_PIC_W - 1] == bgs[k].bg,
               "baby %d: background %04X, want %04X", bgs[k].b, fb[0][PIC_X], bgs[k].bg);
     }
-    /* the states look different; WARMING and NONE are the neutral picture */
+    /* the states look different; NONE is the neutral picture, WARMING the
+     * same with "WARMING UP" (2026-12-10) */
     static uint16_t pics[5][BABY_PIC_H][BABY_PIC_W];
     for (baby_state_t b = BABY_COLD; b <= BABY_NONE; b++) {
         baby_draw(PIC_X, 0, b, BABY_PROBE_NONE);
@@ -226,18 +227,26 @@ int main(void) {
     CHECK(memcmp(pics[BABY_COLD], pics[BABY_OK], sizeof pics[0]) && memcmp(pics[BABY_OK], pics[BABY_HOT], sizeof pics[0]) &&
           memcmp(pics[BABY_HOT], pics[BABY_WARMING], sizeof pics[0]) && memcmp(pics[BABY_COLD], pics[BABY_WARMING], sizeof pics[0]),
           "the four pictures aren't all different");
-    CHECK(!memcmp(pics[BABY_WARMING], pics[BABY_NONE], sizeof pics[0]), "BABY_NONE should be the neutral picture");
+    CHECK(memcmp(pics[BABY_WARMING], pics[BABY_NONE], sizeof pics[0]), "BABY_WARMING should differ from BABY_NONE (its words)");
+    /* ... and only in the words' strip at the top */
+    int below = 0;
+    for (int y = 40; y < BABY_PIC_H; y++) if (memcmp(pics[BABY_WARMING][y], pics[BABY_NONE][y], sizeof pics[0][y])) below++;
+    CHECK(below == 0, "BABY_WARMING differs from BABY_NONE below the words (%d rows)", below);
     /* "COLD" (blue) and "HOT" (red) above the baby: strongly coloured ink
      * in the top strip that the comfortable picture doesn't have there */
-    int blue = 0, red = 0, ok_ink = 0;
-    for (int y = 4; y < 40; y++) for (int x = 150; x < 280; x++) {
+    int blue = 0, red = 0, orange = 0, ok_ink = 0, none_ink = 0;
+    for (int y = 4; y < 40; y++) for (int x = 120; x < 320; x++) {
         uint16_t c = pics[BABY_COLD][y][x], h = pics[BABY_HOT][y][x], o = pics[BABY_OK][y][x];
+        uint16_t w = pics[BABY_WARMING][y][x], n = pics[BABY_NONE][y][x];
         if ((c & 0x1F) > 20 && (c >> 11) < 12) blue++;
         if ((h >> 11) > 22 && ((h >> 5) & 0x3F) < 24) red++;
+        if ((w >> 11) > 24 && ((w >> 5) & 0x3F) > 20 && ((w >> 5) & 0x3F) < 44 && (w & 0x1F) < 8) orange++;
         if (o != 0xFFFF) ok_ink++;
+        if (n != 0xFFFF) none_ink++;
     }
-    CHECK(blue > 150 && red > 100 && ok_ink == 0, "words: COLD %d blue px, HOT %d red px, comfortable %d px (want 0)",
-          blue, red, ok_ink);
+    CHECK(blue > 150 && red > 100 && orange > 150 && ok_ink == 0 && none_ink == 0,
+          "words: COLD %d blue px, HOT %d red px, WARMING UP %d orange px; comfortable %d px, none %d px (want 0)",
+          blue, red, orange, ok_ink, none_ink);
     /* the probe: on the picture while connected; without, the alarm probe
      * blinks with the SENSOR icon, only in the probe's box */
     st.baby = BABY_OK; run_to(now + 50);
